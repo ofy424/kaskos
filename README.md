@@ -1,47 +1,42 @@
 # KasKos
 
-KasKos membantu penghuni hunian mencatat pemasukan, pengeluaran, saldo, dan iuran bulanan dalam satu dashboard.
+Kelola kas hunian dengan lebih mudah. KasKos membantu mencatat pemasukan, pengeluaran, saldo, dan iuran penghuni dalam satu aplikasi.
 
-**Demo langsung:** [Buka KasKos di GitHub Pages](https://ofy424.github.io/kaskos/?demo=1)<br>
-**Showcase:** [Lihat gambar showcase](docs/showcase-promo.jpg) · [Lihat CTA demo](docs/demo-button.png)
-
-![Showcase KasKos](docs/showcase-promo.jpg)
 [![Live Demo Interaktif KasKos](docs/demo-button.png)](https://ofy424.github.io/kaskos/)
 
-## Akun demo
+![Tampilan KasKos](docs/showcase-promo.jpg)
 
-- Username: `admin.demo`
-- Password: `123456`
+## Coba demo
 
-Demo memakai data simulasi di `localStorage` browser. Perubahan data hanya tersimpan di browser yang sedang digunakan; demo tidak mengakses backend maupun database produksi. Pada halaman login, pilih **Isi Otomatis Akun Demo** untuk mengisi kredensial.
+Buka [demo KasKos](https://ofy424.github.io/kaskos/) dan masuk menggunakan akun berikut:
 
-## Fitur
+| Username | Password |
+|---|---|
+| `admin.demo` | `123456` |
 
-- Ringkasan saldo dan arus kas.
-- Pencatatan pemasukan, pengeluaran, dan iuran penghuni.
-- Pengelolaan penghuni dan kategori transaksi.
-- Laporan serta ekspor CSV, Excel, dan PDF.
-- Penyimpanan lokal untuk penggunaan demo.
+Di halaman login, tekan **Isi Otomatis Akun Demo** untuk mengisi akun. Demo menggunakan data simulasi yang disimpan di browser Anda. Data tidak dikirim ke backend atau database produksi; perubahan hanya terlihat di browser tersebut.
 
-## Teknologi
+## Yang bisa dilakukan
 
-HTML, Tailwind CSS, JavaScript, Chart.js, SheetJS, jsPDF, Lucide, dan GitHub Pages.
+- **Pantau kondisi kas.** Lihat saldo, total uang masuk dan keluar, serta ringkasan aktivitas bulan berjalan.
+- **Catat transaksi.** Tambahkan pemasukan atau pengeluaran beserta kategori, tanggal, nominal, metode pembayaran, dan keterangannya.
+- **Kelola penghuni dan iuran.** Simpan informasi penghuni, atur iuran, dan periksa siapa yang sudah membayar atau masih memiliki tunggakan.
+- **Tinjau laporan.** Bandingkan arus kas bulanan melalui grafik dan lihat transaksi terbaru.
+- **Bagikan dan simpan rekap.** Salin ringkasan untuk WhatsApp atau unduh laporan dalam format CSV, Excel, dan PDF.
+- **Simpan perubahan secara lokal.** Data demo tetap berada di browser yang digunakan dan tidak membutuhkan akun server.
 
-## Menjalankan secara lokal
+## Menjalankan di komputer sendiri
 
-Jalankan server statis dari folder proyek:
+Pastikan Python tersedia, lalu jalankan perintah berikut dari folder proyek:
 
 ```powershell
 python -m http.server 8000 --directory public
 ```
 
-Buka <http://localhost:8000/?demo=1>. Parameter `?demo=1` mengaktifkan mode simulasi secara eksplisit; host `*.github.io` juga selalu menjalankan mode demo. Aset menggunakan path relatif agar berfungsi pada subpath project Pages.
+Buka <http://localhost:8000/?demo=1>. Parameter `?demo=1` menyalakan mode simulasi. Mode demo juga aktif otomatis saat aplikasi dibuka dari `*.github.io`.
 
-## Deploy ke GitHub Pages
+## Teknologi
 
-1. Push branch `main` ke repository publik `ofy424/kaskos`.
-2. Pastikan **Settings → Pages → Build and deployment → Source** menggunakan **GitHub Actions**.
-3. Workflow `.github/workflows/pages.yml` mengunggah folder `public` dan menerbitkannya. Perubahan di folder tersebut akan memulai deploy otomatis.
-4. Setelah workflow selesai, buka <https://ofy424.github.io/kaskos/?demo=1>.
+HTML, JavaScript, Tailwind CSS, Chart.js, SheetJS, jsPDF, dan Lucide. GitHub Pages menyajikan aplikasi dari folder `public/`.
 
-Source Apps Script yang terkait dengan konfigurasi backend produksi sengaja tidak disertakan. Demo Pages tidak memerlukan endpoint atau token backend. Jangan menaruh rahasia di JavaScript yang dikirim ke browser.
+Demo ini berjalan tanpa backend. URL atau token untuk layanan backend tidak disediakan di konfigurasi publik; jangan menaruh rahasia di kode frontend.
