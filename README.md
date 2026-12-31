@@ -6,7 +6,7 @@ KasKos membantu penghuni hunian mencatat pemasukan, pengeluaran, saldo, dan iura
 **Showcase:** [Lihat gambar showcase](docs/showcase-promo.jpg) · [Lihat CTA demo](docs/demo-button.png)
 
 ![Showcase KasKos](docs/showcase-promo.jpg)
-![CTA demo KasKos](docs/demo-button.png)
+[![Live Demo Interaktif KasKos](docs/demo-button.png)](https://ofy424.github.io/kaskos/)
 
 ## Akun demo
 
