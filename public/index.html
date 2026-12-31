@@ -1,0 +1,3064 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KasKos — Kas Keuangan Hunian</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#047857" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="KasKos" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <script src="./config.example.js"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            kas: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b'
+            },
+            emas: {
+              50: '#fefce8',
+              100: '#fef9c3',
+              200: '#fef08a',
+              300: '#fde047',
+              400: '#facc15',
+              500: '#eab308',
+              600: '#ca8a04'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      background-color: #f3f8f5;
+      color: #0f291e;
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .hero-gradient {
+      background: linear-gradient(135deg, #064e3b 0%, #047857 58%, #0d9468 100%);
+    }
+    .fab-gradient {
+      background: linear-gradient(135deg, #fde047 0%, #facc15 55%, #eab308 100%);
+    }
+    .fab-shadow {
+      box-shadow: 0 10px 25px -5px rgba(202, 138, 4, 0.45), 0 4px 10px -2px rgba(6, 78, 59, 0.2);
+    }
+    .nav-shadow {
+      box-shadow: 0 -4px 24px -4px rgba(6, 78, 59, 0.12), 0 8px 30px -10px rgba(6, 78, 59, 0.14);
+    }
+    .card-soft {
+      background: #ffffff;
+      border: 1px solid #e1eee7;
+      box-shadow: 0 2px 10px -3px rgba(6, 78, 59, 0.05);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .view-animate { animation: fadeSlide 0.22s ease-out; }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-animate { animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+  </style>
+</head>
+<body class="min-h-screen pb-28">
+
+  <!-- ==================== LOGIN SCREEN OVERLAY ==================== -->
+  <div id="loginOverlay" class="fixed inset-0 z-[100] flex items-center justify-center p-4 hero-gradient overflow-y-auto">
+    <div class="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-emas-400/20 blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-16 -left-16 w-64 h-64 rounded-full bg-kas-500/25 blur-3xl pointer-events-none"></div>
+
+    <div class="modal-animate relative w-full max-w-sm bg-white rounded-3xl shadow-2xl overflow-hidden border border-kas-100">
+      <div class="bg-gradient-to-br from-kas-900 to-kas-700 px-6 pt-7 pb-6 text-center text-white relative">
+        <img src="./icon-512.png" alt="Logo KasKos" class="w-16 h-16 rounded-2xl object-cover mx-auto shadow-lg border-2 border-emas-300" />
+        <h1 class="text-2xl font-extrabold tracking-tight mt-3">Kas<span class="text-emas-300">Kos</span></h1>
+        <p class="text-xs text-kas-100/90 mt-1 font-medium">Kelola kas hunian bersama</p>
+      </div>
+
+      <form id="loginForm" class="p-6 space-y-4">
+        <div id="loginError" class="hidden rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold px-3 py-2.5 flex items-center gap-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span id="loginErrorText">Username atau password salah.</span>
+        </div>
+
+        <div>
+          <label for="loginUsername" class="block text-xs font-bold text-kas-800 mb-1">Username</label>
+          <div class="relative">
+            <i data-lucide="user" class="w-4 h-4 text-kas-600 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="loginUsername" type="text" autocomplete="username" required placeholder="Masukkan username" class="w-full pl-10 pr-3.5 py-2.5 text-sm rounded-xl border border-kas-200 bg-kas-50/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emas-400" />
+          </div>
+        </div>
+
+        <div>
+          <label for="loginPassword" class="block text-xs font-bold text-kas-800 mb-1">Password</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-kas-600 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Masukkan password" class="w-full pl-10 pr-10 py-2.5 text-sm rounded-xl border border-kas-200 bg-kas-50/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emas-400" />
+            <button type="button" id="btnToggleLoginPwd" aria-label="Tampilkan password" class="absolute right-3 top-1/2 -translate-y-1/2 text-kas-700/70 hover:text-kas-900">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <label class="flex items-center gap-2 text-xs text-kas-700 cursor-pointer select-none">
+            <input id="loginRemember" type="checkbox" checked class="rounded border-kas-300 text-kas-700 focus:ring-emas-400" />
+            Ingat sesi login
+          </label>
+          <button type="button" id="btnOpenForgotPwd" class="text-xs font-semibold text-kas-700 hover:text-emas-600 hover:underline underline-offset-2">
+            Lupa password admin?
+          </button>
+        </div>
+
+        <button type="submit" id="btnLoginSubmit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-kas-700 to-kas-600 hover:from-kas-800 hover:to-kas-700 text-white font-extrabold text-sm shadow-lg shadow-kas-900/20 transition active:scale-[0.98] flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-4 h-4 text-emas-300"></i>
+          Masuk ke KasKos
+        </button>
+        <button type="button" id="btnFillDemoAccount" class="hidden w-full py-2.5 rounded-xl border border-kas-200 bg-kas-50 hover:bg-kas-100 text-kas-800 text-xs font-extrabold transition">
+          Isi Otomatis Akun Demo
+        </button>
+        <p id="demoLoginDisclaimer" class="hidden text-[11px] text-center text-amber-800 font-semibold">
+          Data simulasi tersimpan lokal di browser; tidak terhubung ke backend produksi.
+        </p>
+
+        <p class="text-[11px] text-center text-kas-700/70 pt-1">
+          Masuk untuk mengelola catatan kas hunian.
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <div id="demoDisclaimer" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2 text-center text-xs font-semibold text-amber-900">
+    Mode demo: seluruh data hanya simulasi dan tersimpan di browser ini. Tidak terhubung ke backend atau database produksi.
+  </div>
+
+  <!-- ==================== FORGOT ADMIN PASSWORD MODAL ==================== -->
+  <div id="forgotPwdModal" class="hidden fixed inset-0 z-[110] items-center justify-center p-4 bg-kas-900/60 backdrop-blur-sm">
+    <div class="modal-animate w-full max-w-sm bg-white rounded-3xl shadow-2xl border border-kas-100 overflow-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-kas-900 to-kas-700 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="key-round" class="w-4 h-4 text-emas-300"></i>
+          <h3 class="text-sm font-extrabold">Reset Password Admin</h3>
+        </div>
+        <button type="button" data-close="forgotPwdModal" class="p-1 rounded-lg hover:bg-white/15 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div id="forgotMsgBox" class="hidden rounded-xl text-xs font-semibold px-3 py-2.5"></div>
+
+        <form id="forgotStep1Form" class="space-y-3">
+          <p class="text-xs text-kas-700/85">
+            Masukkan username akun <b>Admin</b>. Kode OTP 6 digit akan dikirim ke email pemulihan yang terdaftar.
+          </p>
+          <div>
+            <label for="forgotUsername" class="block text-xs font-bold text-kas-800 mb-1">Username Admin</label>
+            <input id="forgotUsername" type="text" required value="admin" placeholder="admin" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-kas-200 bg-kas-50/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emas-400" />
+          </div>
+          <button type="submit" id="btnSendOtp" class="w-full py-2.5 rounded-xl bg-kas-700 hover:bg-kas-800 text-white text-xs font-extrabold transition active:scale-95">
+            Kirim Kode OTP
+          </button>
+        </form>
+
+        <form id="forgotStep2Form" class="hidden space-y-3 pt-2 border-t border-kas-100">
+          <div>
+            <label for="forgotOtpInput" class="block text-xs font-bold text-kas-800 mb-1">Kode OTP (6 Digit)</label>
+            <input id="forgotOtpInput" type="text" inputmode="numeric" maxlength="6" required placeholder="123456" class="w-full px-3.5 py-2.5 text-sm tracking-widest font-bold text-center rounded-xl border border-kas-200 bg-kas-50/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emas-400 tabular-nums" />
+          </div>
+          <div>
+            <label for="forgotNewPwd" class="block text-xs font-bold text-kas-800 mb-1">Password Baru</label>
+            <input id="forgotNewPwd" type="password" required minlength="5" placeholder="Minimal 5 karakter" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-kas-200 bg-kas-50/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emas-400" />
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btnResendOtp" class="px-3 py-2.5 rounded-xl bg-kas-50 hover:bg-kas-100 text-kas-800 text-xs font-bold border border-kas-200 transition">
+              Kirim Ulang
+            </button>
+            <button type="submit" id="btnConfirmResetPwd" class="flex-1 py-2.5 rounded-xl bg-emas-400 hover:bg-emas-500 text-kas-900 text-xs font-extrabold transition active:scale-95">
+              Simpan Password Baru
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP HEADER (Anti-overlap responsive 2-row on mobile, 1-row on tablet/desktop) -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-kas-100">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 sm:py-0 sm:h-16 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
+      <!-- Baris Utama: Logo + Nama Mess (kiri) & Tombol Aksi (kanan) -->
+      <div class="flex items-center justify-between gap-2 min-w-0 w-full sm:w-auto sm:flex-1">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden">
+          <img src="./icon-512.png" alt="Logo KasKos" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover shadow-sm border border-emas-200 shrink-0" />
+          <div class="min-w-0 flex-1 overflow-hidden">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-kas-900 leading-none shrink-0">Kas<span class="text-emas-600">Kos</span></h1>
+              <span id="connDot" class="sm:hidden w-2 h-2 rounded-full bg-emas-500 shrink-0" title="Status koneksi"></span>
+              <span id="connBadge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emas-100 text-emas-600 border border-emas-200 shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-emas-500"></span>
+                Mode Lokal
+              </span>
+            </div>
+            <p id="headerMessName" class="text-[11px] sm:text-xs text-kas-700/80 truncate mt-0.5">KasKos</p>
+          </div>
+        </div>
+
+        <!-- Tombol refresh & logout pada layar HP -->
+        <div class="flex sm:hidden items-center gap-1.5 shrink-0">
+          <button type="button" data-action="refresh" title="Muat ulang data" class="p-2 rounded-xl bg-kas-50 hover:bg-kas-100 text-kas-800 border border-kas-200 transition active:scale-95">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+          <button type="button" data-action="logout" title="Keluar" class="p-2 rounded-xl bg-emas-50 hover:bg-emas-100 text-emas-600 border border-emas-200 transition active:scale-95">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Kontrol Periode Bulan + Refresh + Logout -->
+      <div class="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto shrink-0">
+        <div class="relative flex items-center flex-1 sm:flex-none">
+          <i data-lucide="calendar" class="w-3.5 h-3.5 text-kas-700 absolute left-2.5 pointer-events-none"></i>
+          <label class="sr-only" for="globalMonthSelect">Pilih Bulan</label>
+          <select id="globalMonthSelect" class="w-full sm:w-auto pl-8 pr-3 py-1.5 text-xs sm:text-sm font-semibold text-kas-900 bg-kas-50 border border-kas-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emas-400 cursor-pointer">
+          </select>
+        </div>
+        <button id="btnRefresh" type="button" title="Muat ulang data" class="hidden sm:inline-flex p-2 rounded-xl bg-kas-50 hover:bg-kas-100 text-kas-800 border border-kas-200 transition active:scale-95">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+        </button>
+        <button id="btnLogoutHeader" type="button" data-action="logout" title="Keluar dari akun" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emas-50 hover:bg-emas-100 text-emas-600 border border-emas-200 text-xs font-bold transition active:scale-95">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          Keluar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-6 space-y-5">
+
+    <!-- ==================== VIEW: BERANDA ==================== -->
+    <section id="view-beranda" class="view-section view-animate space-y-5">
+      <!-- Hero Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <!-- Balance Hero Card -->
+        <div class="lg:col-span-7 hero-gradient rounded-3xl p-5 sm:p-6 text-white relative overflow-hidden shadow-lg shadow-kas-900/15 flex flex-col justify-between">
+          <!-- Decorative Yellow Glow -->
+          <div class="absolute -top-12 -right-10 w-44 h-44 rounded-full bg-emas-400/20 blur-2xl pointer-events-none"></div>
+          <div class="absolute bottom-0 left-0 w-36 h-36 rounded-full bg-kas-500/25 blur-2xl pointer-events-none"></div>
+
+          <div class="relative z-10 flex items-start justify-between gap-4">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-sm text-emas-200 text-[11px] font-semibold mb-2">
+                <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
+                Sisa Kas Total
+              </div>
+              <p id="kpiSisaKas" class="text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums leading-tight">Rp 0</p>
+              <p id="kpiSaldoNote" class="text-xs text-kas-100/85 mt-1">Termasuk saldo awal & seluruh mutasi</p>
+            </div>
+            <div class="hidden sm:flex flex-col items-end text-right">
+              <span class="px-2.5 py-1 rounded-lg bg-emas-400 text-kas-900 text-[11px] font-bold shadow-sm" id="kpiHealthBadge">Kas Sehat</span>
+              <span id="kpiMonthLabel" class="text-[11px] text-kas-100/80 mt-2">Desember 2026</span>
+            </div>
+          </div>
+
+          <div class="relative z-10 grid grid-cols-2 gap-3 mt-6">
+            <div class="rounded-2xl bg-white/12 backdrop-blur-sm border border-white/15 p-3.5">
+              <div class="flex items-center gap-2 text-kas-100 text-xs font-medium mb-1">
+                <span class="w-6 h-6 rounded-lg bg-kas-500/40 flex items-center justify-center text-emas-200">
+                  <i data-lucide="arrow-down-left" class="w-3.5 h-3.5"></i>
+                </span>
+                Uang Masuk
+              </div>
+              <p id="kpiMasuk" class="text-lg sm:text-xl font-bold tabular-nums text-white">Rp 0</p>
+              <p id="kpiMasukCount" class="text-[11px] text-kas-100/75 mt-0.5">0 transaksi bulan ini</p>
+            </div>
+
+            <div class="rounded-2xl bg-white/12 backdrop-blur-sm border border-white/15 p-3.5">
+              <div class="flex items-center gap-2 text-kas-100 text-xs font-medium mb-1">
+                <span class="w-6 h-6 rounded-lg bg-emas-400/30 flex items-center justify-center text-emas-300">
+                  <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                </span>
+                Uang Keluar
+              </div>
+              <p id="kpiKeluar" class="text-lg sm:text-xl font-bold tabular-nums text-emas-200">Rp 0</p>
+              <p id="kpiKeluarCount" class="text-[11px] text-kas-100/75 mt-0.5">0 transaksi bulan ini</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Visual Welcome / Illustration Card -->
+        <div class="lg:col-span-5 card-soft rounded-3xl overflow-hidden flex flex-col justify-between bg-gradient-to-br from-kas-50 via-white to-emas-50">
+          <div class="relative h-40 sm:h-44 lg:h-48 w-full overflow-hidden">
+            <img src="./mess-hero.jpg" alt="Ilustrasi Gedung Mess" class="w-full h-full object-cover object-center" />
+            <div class="absolute inset-0 bg-gradient-to-t from-white via-transparent to-transparent"></div>
+            <div class="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 backdrop-blur-sm text-kas-800 text-[11px] font-bold shadow-sm border border-kas-100">
+              <i data-lucide="home" class="w-3.5 h-3.5 text-emas-600"></i>
+              Status Iuran Bulan Ini
+            </div>
+          </div>
+          <div class="px-5 pb-5 pt-2">
+            <div class="flex items-end justify-between mb-2">
+              <div>
+                <p class="text-2xl font-extrabold text-kas-900 tabular-nums"><span id="kpiLunasCount">0</span><span class="text-base font-semibold text-kas-600/70"> / <span id="kpiTotalPenghuni">0</span></span></p>
+                <p class="text-xs text-kas-700/80">Penghuni sudah bayar iuran</p>
+              </div>
+              <span id="kpiLunasPct" class="px-2.5 py-1 rounded-full bg-emas-100 text-emas-600 text-xs font-bold tabular-nums border border-emas-200">0%</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-kas-100 overflow-hidden">
+              <div id="kpiLunasBar" class="h-full rounded-full bg-gradient-to-r from-kas-600 via-kas-500 to-emas-400 transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Action Grid -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <button type="button" data-quick="masuk" class="quick-btn card-soft rounded-2xl p-3.5 flex items-center gap-3 hover:border-kas-400 hover:bg-kas-50/60 transition active:scale-[0.98] text-left">
+          <div class="w-10 h-10 rounded-xl bg-kas-100 text-kas-700 flex items-center justify-center shrink-0">
+            <i data-lucide="plus-circle" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-kas-900 truncate">Uang Masuk</p>
+            <p class="text-[11px] text-kas-700/70 truncate">Iuran & setoran</p>
+          </div>
+        </button>
+
+        <button type="button" data-quick="keluar" class="quick-btn card-soft rounded-2xl p-3.5 flex items-center gap-3 hover:border-emas-400 hover:bg-emas-50/60 transition active:scale-[0.98] text-left">
+          <div class="w-10 h-10 rounded-xl bg-emas-100 text-emas-600 flex items-center justify-center shrink-0">
+            <i data-lucide="minus-circle" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-kas-900 truncate">Uang Keluar</p>
+            <p class="text-[11px] text-kas-700/70 truncate">Belanja & tagihan</p>
+          </div>
+        </button>
+
+        <button type="button" data-quick="tunggakan" class="quick-btn card-soft rounded-2xl p-3.5 flex items-center gap-3 hover:border-emas-400 hover:bg-emas-50/60 transition active:scale-[0.98] text-left">
+          <div class="w-10 h-10 rounded-xl bg-emas-200/70 text-kas-900 flex items-center justify-center shrink-0">
+            <i data-lucide="user-check" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-kas-900 truncate">Cek Iuran</p>
+            <p class="text-[11px] text-kas-700/70 truncate">Status penghuni</p>
+          </div>
+        </button>
+
+        <button type="button" data-quick="rekap" class="quick-btn card-soft rounded-2xl p-3.5 flex items-center gap-3 hover:border-kas-400 hover:bg-kas-50/60 transition active:scale-[0.98] text-left">
+          <div class="w-10 h-10 rounded-xl bg-kas-700 text-emas-300 flex items-center justify-center shrink-0">
+            <i data-lucide="share-2" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-kas-900 truncate">Rekap WA</p>
+            <p class="text-[11px] text-kas-700/70 truncate">Salin laporan</p>
+          </div>
+        </button>
+      </div>
+
+      <!-- Mini Chart + Recent Transactions -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 card-soft rounded-3xl p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-kas-900">Arus Kas 6 Bulan</h2>
+              <p class="text-[11px] text-kas-700/70">Masuk (hijau) vs Keluar (kuning)</p>
+            </div>
+            <button type="button" data-nav="laporan" class="text-xs font-semibold text-kas-700 hover:text-kas-900 flex items-center gap-1">
+              Detail <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div class="relative h-56 w-full mt-auto">
+            <canvas id="miniCashflowChart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 card-soft rounded-3xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-kas-900">Transaksi Terbaru</h2>
+              <p class="text-[11px] text-kas-700/70">5 aktivitas kas terakhir</p>
+            </div>
+            <button type="button" data-nav="riwayat" class="text-xs font-semibold text-kas-700 hover:text-kas-900 flex items-center gap-1">
+              Lihat Semua <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="recentTransactionsList" class="divide-y divide-kas-50"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: RIWAYAT ==================== -->
+    <section id="view-riwayat" class="view-section hidden view-animate space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-kas-900">Riwayat Transaksi</h2>
+          <p class="text-xs text-kas-700/75">Cari, filter, ubah, atau hapus catatan uang masuk & keluar.</p>
+        </div>
+        <button type="button" id="btnExportCsvTop" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-kas-700 hover:bg-kas-800 text-white text-xs font-semibold transition active:scale-95">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          Export CSV
+        </button>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="card-soft rounded-2xl p-4 space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <div class="md:col-span-6 relative">
+            <i data-lucide="search" class="w-4 h-4 text-kas-600/70 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="searchTrx" type="text" placeholder="Cari nama penghuni, kategori, atau catatan..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-kas-200 bg-kas-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emas-400" />
+          </div>
+          <div class="md:col-span-3">
+            <select id="filterCategory" class="w-full px-3 py-2 text-sm rounded-xl border border-kas-200 bg-kas-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emas-400">
+              <option value="all">Semua Kategori</option>
+            </select>
+          </div>
+          <div class="md:col-span-3">
+            <select id="filterScope" class="w-full px-3 py-2 text-sm rounded-xl border border-kas-200 bg-kas-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emas-400">
+              <option value="month">Bulan Terpilih</option>
+              <option value="all">Semua Waktu</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-typefilter="all" class="type-chip px-3 py-1.5 rounded-full text-xs font-bold transition bg-kas-700 text-white">Semua</button>
+            <button type="button" data-typefilter="Masuk" class="type-chip px-3 py-1.5 rounded-full text-xs font-bold transition bg-kas-50 text-kas-800 border border-kas-200">Uang Masuk</button>
+            <button type="button" data-typefilter="Keluar" class="type-chip px-3 py-1.5 rounded-full text-xs font-bold transition bg-emas-50 text-emas-600 border border-emas-200">Uang Keluar</button>
+          </div>
+          <div id="filteredSummary" class="text-xs font-semibold text-kas-800 tabular-nums"></div>
+        </div>
+      </div>
+
+      <!-- List -->
+      <div id="allTransactionsList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== VIEW: PENGHUNI ==================== -->
+    <section id="view-penghuni" class="view-section hidden view-animate space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-kas-900">Penghuni Mess</h2>
+          <p class="text-xs text-kas-700/75">Pantau status iuran bulan <span id="penghuniMonthLabel" class="font-bold text-kas-800">Desember 2026</span> & catat pembayaran cepat.</p>
+        </div>
+        <button type="button" id="btnAddResident" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-kas-700 to-kas-600 hover:from-kas-800 hover:to-kas-700 text-white text-xs font-bold shadow-sm transition active:scale-95">
+          <i data-lucide="user-plus" class="w-4 h-4 text-emas-300"></i>
+          Tambah Penghuni
+        </button>
+      </div>
+
+      <!-- Progress Strip -->
+      <div class="card-soft rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-kas-50 to-emas-50/70">
+        <div class="flex-1">
+          <div class="flex items-center justify-between text-xs font-bold text-kas-900 mb-1.5">
+            <span>Progres Iuran Masuk</span>
+            <span id="pghProgressText" class="tabular-nums text-kas-700">0 / 0 Lunas</span>
+          </div>
+          <div class="w-full h-3 rounded-full bg-white border border-kas-100 overflow-hidden">
+            <div id="pghProgressBar" class="h-full rounded-full bg-gradient-to-r from-kas-600 to-emas-400 transition-all duration-500" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" data-pghfilter="all" class="pgh-filter px-3 py-1.5 rounded-full text-xs font-bold bg-kas-700 text-white">Semua</button>
+          <button type="button" data-pghfilter="lunas" class="pgh-filter px-3 py-1.5 rounded-full text-xs font-bold bg-white text-kas-800 border border-kas-200">Lunas</button>
+          <button type="button" data-pghfilter="kurang" class="pgh-filter px-3 py-1.5 rounded-full text-xs font-bold bg-white text-amber-700 border border-amber-200">Kurang</button>
+          <button type="button" data-pghfilter="belum" class="pgh-filter px-3 py-1.5 rounded-full text-xs font-bold bg-white text-emas-600 border border-emas-200">Belum</button>
+        </div>
+      </div>
+
+      <!-- Resident Cards -->
+      <div id="residentsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+    </section>
+
+    <!-- ==================== VIEW: LAPORAN & PENGATURAN ==================== -->
+    <section id="view-laporan" class="view-section hidden view-animate space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-kas-900">Laporan & Pengaturan</h2>
+          <p class="text-xs text-kas-700/75">Analisis arus kas, ekspor spreadsheet, dan konfigurasi mess.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btnExportPdfReport" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-kas-700 hover:bg-kas-800 text-white text-xs font-bold shadow-sm transition active:scale-95">
+            <i data-lucide="printer" class="w-4 h-4 text-emas-300"></i>
+            Cetak PDF
+          </button>
+          <button type="button" id="btnExportExcelReport" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emas-400 hover:bg-emas-500 text-kas-900 text-xs font-bold shadow-sm transition active:scale-95">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            Unduh Excel
+          </button>
+          <button type="button" id="btnCopyWaReport" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-kas-50 text-kas-800 border border-kas-200 text-xs font-bold transition active:scale-95">
+            <i data-lucide="message-circle" class="w-4 h-4 text-kas-600"></i>
+            Rekap WA
+          </button>
+          <button type="button" id="btnExportCsvReport" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-kas-50 hover:bg-kas-100 text-kas-700 border border-kas-200 text-xs font-bold transition active:scale-95">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary Stat Row -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <div class="card-soft rounded-2xl p-4 border-l-4 border-l-kas-600">
+          <p class="text-xs font-semibold text-kas-700/75">Total Uang Masuk (Semua)</p>
+          <p id="repTotalMasuk" class="text-2xl font-extrabold text-kas-800 tabular-nums mt-1">Rp 0</p>
+        </div>
+        <div class="card-soft rounded-2xl p-4 border-l-4 border-l-emas-400">
+          <p class="text-xs font-semibold text-kas-700/75">Total Uang Keluar (Semua)</p>
+          <p id="repTotalKeluar" class="text-2xl font-extrabold text-emas-600 tabular-nums mt-1">Rp 0</p>
+        </div>
+        <div class="card-soft rounded-2xl p-4 border-l-4 border-l-kas-900">
+          <p class="text-xs font-semibold text-kas-700/75">Selisih Bersih Bulan Ini</p>
+          <p id="repSurplusBulan" class="text-2xl font-extrabold text-kas-900 tabular-nums mt-1">Rp 0</p>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 card-soft rounded-3xl p-5">
+          <h3 class="text-sm font-bold text-kas-900">Grafik Pemasukan vs Pengeluaran (6 Bulan)</h3>
+          <p class="text-[11px] text-kas-700/70 mb-4">Perbandingan tren bulanan kas hunian</p>
+          <div class="relative h-64 w-full">
+            <canvas id="fullBarChart"></canvas>
+          </div>
+        </div>
+        <div class="lg:col-span-5 card-soft rounded-3xl p-5">
+          <h3 class="text-sm font-bold text-kas-900">Rincian Pengeluaran Bulan Ini</h3>
+          <p class="text-[11px] text-kas-700/70 mb-4">Distribusi per kategori uang keluar</p>
+          <div class="relative h-64 w-full">
+            <canvas id="expenseDoughnutChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings Form -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <form id="settingsForm" class="lg:col-span-7 card-soft rounded-3xl p-5 space-y-4">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-kas-100 text-kas-700 flex items-center justify-center">
+              <i data-lucide="settings" class="w-4 h-4"></i>
+            </span>
+            <div>
+              <h3 class="text-sm font-bold text-kas-900">Pengaturan Mess</h3>
+              <p class="text-[11px] text-kas-700/70">Tersimpan di sheet Pengaturan saat terhubung ke Apps Script</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-kas-800 mb-1" for="setNamaMess">Nama Mess</label>
+              <input id="setNamaMess" type="text" required class="w-full px-3 py-2 text-sm rounded-xl border border-kas-200 focus:outline-none focus:ring-2 focus:ring-emas-400" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-kas-800 mb-1" for="setAlamat">Alamat / Keterangan</label>
+              <input id="setAlamat" type="text" class="w-full px-3 py-2 text-sm rounded-xl border border-kas-200 focus:outline-none focus:ring-2 focus:ring-emas-400" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-kas-800 mb-1" for="setIuranDefault">Iuran Bulanan Default (Rp)</label>
+              <input id="setIuranDefault" type="text" inputmode="numeric" required placeholder="0" class="w-full px-3 py-2 text-sm rounded-xl border border-kas-200 focus:outline-none focus:ring-2 focus:ring-emas-400 tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-kas-800 mb-1" for="setSaldoAwal">Saldo Awal Kas (Rp)</label>
+              <input id="setSaldoAwal" type="text" inputmode="numeric" required placeholder="0" class="w-full px-3 py-2 text-sm rounded-xl border border-kas-200 focus:outline-none focus:ring-2 focus:ring-emas-400 tabular-nums" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-kas-800 mb-1" for="setRecoveryEmail">Email Pemulihan OTP Admin</label>
+              <input id="setRecoveryEmail" type="email" placeholder="contoh: bendahara@email.com (opsional, default email pemilik Script)" class="w-full px-3 py-2 text-sm rounded-xl border border-kas-200 focus:outline-none focus:ring-2 focus:ring-emas-400" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-kas-700 hover:bg-kas-800 text-white text-xs font-bold shadow-sm transition active:scale-95">
+              Simpan Pengaturan
+            </button>
+          </div>
+
+          <div id="expenseCategoriesManager" class="pt-4 border-t border-kas-100 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs font-bold text-kas-900 flex items-center gap-1.5">
+                <i data-lucide="tags" class="w-3.5 h-3.5 text-emas-600"></i>
+                Kategori Uang Keluar
+              </p>
+              <span class="text-[10px] font-semibold text-kas-700/70">Khusus Admin</span>
+            </div>
+            <div id="expenseCategoriesList" class="flex flex-wrap gap-1.5"></div>
+            <div class="flex items-center gap-2 pt-1">
+              <input id="newExpenseCatInput" type="text" maxlength="40" placeholder="Tambah kategori baru (mis. Keamanan)" class="flex-1 px-3 py-2 text-xs rounded-xl border border-kas-200 focus:outline-none focus:ring-2 focus:ring-emas-400" />
+              <button type="button" id="btnAddExpenseCat" class="px-3.5 py-2 rounded-xl bg-emas-400 hover:bg-emas-500 text-kas-900 text-xs font-bold transition active:scale-95 flex items-center gap-1 shrink-0">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                Tambah
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Account & Security Card -->
+        <div class="lg:col-span-5 rounded-3xl p-5 bg-gradient-to-br from-kas-900 to-kas-800 text-white flex flex-col justify-between space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div id="accountAvatar" class="w-11 h-11 rounded-2xl bg-emas-400 text-kas-900 font-extrabold text-sm flex items-center justify-center shrink-0">BM</div>
+              <div class="min-w-0">
+                <p id="accountDisplayName" class="text-sm font-bold text-white truncate">Bendahara Mess</p>
+                <p class="text-[11px] text-kas-100/80 truncate">@<span id="accountUsername">admin</span></p>
+              </div>
+            </div>
+            <span id="accountRoleBadge" class="px-2.5 py-1 rounded-full bg-emas-400/20 text-emas-300 text-[10px] font-bold shrink-0">Admin</span>
+          </div>
+
+          <form id="changePasswordForm" class="space-y-2.5 pt-1 border-t border-white/10">
+            <p class="text-[11px] font-bold text-emas-200 flex items-center gap-1.5">
+              <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+              Kelola Password Akun
+            </p>
+            <div>
+              <label for="pwdTargetAccount" class="block text-[10px] font-semibold text-kas-100/80 mb-1">Pilih Akun</label>
+              <select id="pwdTargetAccount" class="w-full px-3 py-2 text-xs rounded-xl bg-kas-800 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-emas-400 cursor-pointer">
+                <option value="admin">admin — Akun Admin</option>
+                <option value="penghuni">penghuni — Akun Penghuni</option>
+              </select>
+            </div>
+            <input id="oldPwdInput" type="password" required placeholder="Password lama akun admin" class="w-full px-3 py-2 text-xs rounded-xl bg-white/10 border border-white/20 text-white placeholder-kas-200/60 focus:outline-none focus:ring-2 focus:ring-emas-400" />
+            <input id="newPwdInput" type="password" required minlength="5" placeholder="Password baru (min. 5 karakter)" class="w-full px-3 py-2 text-xs rounded-xl bg-white/10 border border-white/20 text-white placeholder-kas-200/60 focus:outline-none focus:ring-2 focus:ring-emas-400" />
+            <p id="pwdResetHint" class="hidden text-[10px] text-emas-200/90">Admin dapat mengatur ulang password akun penghuni tanpa password lama.</p>
+            <div class="flex items-center gap-2 pt-1">
+              <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emas-400 hover:bg-emas-500 text-kas-900 text-xs font-extrabold transition active:scale-95">
+                Simpan Password
+              </button>
+              <button type="button" data-action="logout" class="px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition active:scale-95 flex items-center gap-1">
+                <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                Keluar
+              </button>
+            </div>
+          </form>
+
+          <div id="residentPwdLockedBox" class="hidden space-y-2.5 pt-2 border-t border-white/10">
+            <p class="text-[11px] text-kas-100/85 flex items-start gap-2">
+              <i data-lucide="shield-alert" class="w-4 h-4 text-emas-300 shrink-0 mt-0.5"></i>
+              <span>Pengubahan password hanya dapat dilakukan oleh <b class="text-emas-200">Admin</b>.</span>
+            </p>
+            <button type="button" data-action="logout" class="w-full py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition active:scale-95 flex items-center justify-center gap-1.5">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+              Keluar
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== BOTTOM NAVIGATION (CENTER LARGE + CIRCLE) ==================== -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 px-3 pb-3 pt-1 pointer-events-none">
+    <div class="max-w-lg mx-auto bg-white/95 backdrop-blur-lg border border-kas-100 rounded-3xl nav-shadow px-2 py-2 flex items-center justify-around pointer-events-auto relative">
+      <button type="button" data-nav="beranda" class="nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 px-3 rounded-2xl text-kas-700 bg-kas-50 transition min-w-[60px]">
+        <i data-lucide="home" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">Beranda</span>
+      </button>
+
+      <button type="button" data-nav="riwayat" class="nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 px-3 rounded-2xl text-kas-800/60 hover:text-kas-800 transition min-w-[60px]">
+        <i data-lucide="receipt" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">Riwayat</span>
+      </button>
+
+      <!-- CENTER OVERSIZED + BUTTON -->
+      <div class="relative flex flex-col items-center justify-center -mt-9 mx-1">
+        <button id="fabAddTransaction" type="button" aria-label="Tambah Transaksi" class="w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-full fab-gradient fab-shadow border-4 border-white flex items-center justify-center text-kas-900 hover:scale-105 active:scale-95 transition-transform duration-150">
+          <i data-lucide="plus" class="w-8 h-8 stroke-[3]"></i>
+        </button>
+        <span class="text-[10px] font-extrabold text-kas-800 mt-1">Tambah</span>
+      </div>
+
+      <button type="button" data-nav="penghuni" class="nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 px-3 rounded-2xl text-kas-800/60 hover:text-kas-800 transition min-w-[60px]">
+        <i data-lucide="users" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">Penghuni</span>
+      </button>
+
+      <button type="button" data-nav="laporan" class="nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 px-3 rounded-2xl text-kas-800/60 hover:text-kas-800 transition min-w-[60px]">
+        <i data-lucide="pie-chart" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">Laporan</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODAL: TAMBAH / EDIT TRANSAKSI ==================== -->
+  <div id="trxModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-kas-900/50 backdrop-blur-sm p-0 sm:p-4">
+    <div class="modal-animate bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="shrink-0 bg-white/95 backdrop-blur px-5 pt-5 pb-3 border-b border-kas-100 space-y-3 z-10 shadow-sm">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 id="trxModalTitle" class="text-lg font-extrabold text-kas-900">Tambah Transaksi</h3>
+            <p class="text-[11px] text-kas-700/70">Catat pemasukan atau pengeluaran kas hunian</p>
+          </div>
+          <button type="button" data-close="trxModal" class="p-2 rounded-full bg-kas-50 hover:bg-kas-100 text-kas-800">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Segmented Type Switch (pinned di atas) -->
+        <div class="grid grid-cols-2 p-1 rounded-2xl bg-kas-50 border border-kas-100">
+          <button type="button" id="btnTypeMasuk" class="py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition bg-kas-700 text-white shadow-sm">
+            <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
+            Uang Masuk
+          </button>
+          <button type="button" id="btnTypeKeluar" class="py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition text-kas-800">
+            <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+            Uang Keluar
+          </button>
+        </div>
+      </div>
+
+      <form id="trxForm" class="p-5 space-y-4 overflow-y-auto flex-1">
+        <input type="hidden" id="trxId" />
+
+        <!-- Nominal -->
+        <div>
+          <label class="block text-xs font-bold text-kas-800 mb-1" for="trxNominalDisplay">Nominal (Rp)</label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-extrabold text-kas-700">Rp</span>
+            <input id="trxNominalDisplay" type="text" inputmode="numeric" required placeholder="0" class="w-full pl-11 pr-4 py-3 text-xl font-extrabold text-kas-900 rounded-2xl border border-kas-200 bg-kas-50/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emas-400 tabular-nums" />
+          </div>
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <button type="button" data-amt="50000" class="amt-chip px-2.5 py-1 rounded-lg bg-emas-50 hover:bg-emas-100 text-emas-600 text-[11px] font-bold border border-emas-200">+50rb</button>
+            <button type="button" data-amt="100000" class="amt-chip px-2.5 py-1 rounded-lg bg-emas-50 hover:bg-emas-100 text-emas-600 text-[11px] font-bold border border-emas-200">+100rb</button>
+            <button type="button" data-amt="150000" class="amt-chip px-2.5 py-1 rounded-lg bg-kas-50 hover:bg-kas-100 text-kas-800 text-[11px] font-bold border border-kas-200">150rb</button>
+            <button type="button" data-amt="200000" class="amt-chip px-2.5 py-1 rounded-lg bg-kas-50 hover:bg-kas-100 text-kas-800 text-[11px] font-bold border border-kas-200">200rb</button>
+            <button type="button" data-amt="300000" class="amt-chip px-2.5 py-1 rounded-lg bg-kas-50 hover:bg-kas-100 text-kas-800 text-[11px] font-bold border border-kas-200">300rb</button>
+          </div>
+        </div>
+
+        <!-- Category Chips -->
+        <div>
+          <label class="block text-xs font-bold text-kas-800 mb-1.5">Kategori</label>
+          <div id="categoryChips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Resident Field (shown when Masuk & Iuran/Denda) -->
+        <div id="residentFieldWrap" class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-2xl bg-kas-50 border border-kas-100">
+          <div>
+            <label class="block text-xs font-bold text-kas-800 mb-1" for="trxPenghuni">Penghuni Mess</label>
+            <select id="trxPenghuni" class="w-full px-3 py-2 text-sm rounded-xl border border-kas-200 bg-white focus:outline-none focus:ring-2 focus:ring-emas-400">
+              <option value="">-- Pilih Penghuni --</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-kas-800 mb-1" for="trxBulanIuran">Untuk Bulan Iuran</label>
+            <input id="trxBulanIuran" type="month" class="w-full px-3 py-2 text-sm rounded-xl border border-kas-200 bg-white focus:outline-none focus:ring-2 focus:ring-emas-400" />
+          </div>
+        </div>
+
+        <!-- Date & Method -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-kas-800 mb-1" for="trxTanggal">Tanggal</label>
+            <input id="trxTanggal" type="date" required class="w-full px-3 py-2.5 text-sm rounded-xl border border-kas-200 bg-white focus:outline-none focus:ring-2 focus:ring-emas-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-kas-800 mb-1" for="trxMetode">Metode</label>
+            <select id="trxMetode" class="w-full px-3 py-2.5 text-sm rounded-xl border border-kas-200 bg-white focus:outline-none focus:ring-2 focus:ring-emas-400">
+              <option value="Tunai">Tunai</option>
+              <option value="Transfer Bank">Transfer Bank</option>
+              <option value="QRIS">QRIS</option>
+              <option value="E-Wallet">E-Wallet</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Note -->
+        <div>
+          <label class="block text-xs font-bold text-kas-800 mb-1" for="trxCatatan">Catatan / Keterangan</label>
+          <input id="trxCatatan" type="text" placeholder="Contoh: Iuran bulan Desember / Beli token listrik" class="w-full px-3 py-2.5 text-sm rounded-xl border border-kas-200 bg-white focus:outline-none focus:ring-2 focus:ring-emas-400" />
+        </div>
+
+        <button type="submit" id="btnSaveTrx" class="w-full py-3.5 rounded-2xl bg-kas-700 hover:bg-kas-800 text-white font-bold text-sm shadow-md transition active:scale-[0.98] flex items-center justify-center gap-2">
+          <i data-lucide="check-circle" class="w-4 h-4 text-emas-300"></i>
+          Simpan Transaksi
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: TAMBAH / EDIT PENGHUNI ==================== -->
+  <div id="residentModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-kas-900/50 backdrop-blur-sm p-0 sm:p-4">
+    <div class="modal-animate bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+      <div class="px-5 pt-5 pb-3 border-b border-kas-100 flex items-center justify-between">
+        <h3 id="resModalTitle" class="text-lg font-extrabold text-kas-900">Tambah Penghuni</h3>
+        <button type="button" data-close="residentModal" class="p-2 rounded-full bg-kas-50 hover:bg-kas-100 text-kas-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="residentForm" class="p-5 space-y-3.5">
+        <input type="hidden" id="resId" />
+        <div>
+          <label class="block text-xs font-bold text-kas-800 mb-1" for="resNama">Nama Lengkap</label>
+          <input id="resNama" type="text" required placeholder="Contoh: Raka Mahendra" class="w-full px-3 py-2.5 text-sm rounded-xl border border-kas-200 focus:outline-none focus:ring-2 focus:ring-emas-400" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-kas-800 mb-1" for="resKamar">No. Kamar</label>
+            <input id="resKamar" type="text" required placeholder="A1 / B2" class="w-full px-3 py-2.5 text-sm rounded-xl border border-kas-200 focus:outline-none focus:ring-2 focus:ring-emas-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-kas-800 mb-1" for="resStatus">Status</label>
+            <select id="resStatus" class="w-full px-3 py-2.5 text-sm rounded-xl border border-kas-200 focus:outline-none focus:ring-2 focus:ring-emas-400">
+              <option value="Aktif">Aktif</option>
+              <option value="Keluar">Keluar</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-kas-800 mb-1" for="resNoHp">No. HP / WhatsApp</label>
+            <input id="resNoHp" type="tel" placeholder="0812xxxxxxxx" class="w-full px-3 py-2.5 text-sm rounded-xl border border-kas-200 focus:outline-none focus:ring-2 focus:ring-emas-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-kas-800 mb-1" for="resIuran">Iuran / Bulan (Rp)</label>
+            <input id="resIuran" type="text" inputmode="numeric" required placeholder="0" class="w-full px-3 py-2.5 text-sm rounded-xl border border-kas-200 focus:outline-none focus:ring-2 focus:ring-emas-400 tabular-nums" />
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-2xl bg-kas-700 hover:bg-kas-800 text-white font-bold text-sm shadow-md transition active:scale-[0.98] mt-2">
+          Simpan Penghuni
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: KONFIRMASI HAPUS ==================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-kas-900/50 backdrop-blur-sm p-4">
+    <div class="modal-animate bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-emas-100 text-emas-600 flex items-center justify-center mx-auto">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+      <div class="text-center">
+        <h3 id="confirmTitle" class="text-base font-extrabold text-kas-900">Hapus Data?</h3>
+        <p id="confirmMessage" class="text-xs text-kas-700/80 mt-1">Tindakan ini tidak bisa dibatalkan.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" data-close="confirmModal" class="py-2.5 rounded-xl bg-kas-50 hover:bg-kas-100 text-kas-800 text-xs font-bold">Batal</button>
+        <button type="button" id="btnConfirmOk" class="py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] hidden items-center gap-2 px-4 py-2.5 rounded-2xl bg-kas-900 text-white text-xs font-semibold shadow-xl border border-kas-700">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emas-400"></i>
+    <span id="toastMsg">Tersimpan</span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      const IS_DEMO_MODE = new URLSearchParams(location.search).get('demo') === '1'
+        || location.hostname.toLowerCase().endsWith('.github.io');
+      const APP_CONFIG = window.KASKOS_CONFIG || {};
+      const GAS_API_URL = IS_DEMO_MODE ? '' : String(APP_CONFIG.apiUrl || '');
+      const GAS_API_TOKEN = IS_DEMO_MODE ? '' : String(APP_CONFIG.apiToken || '');
+
+      const STORAGE_KEY = IS_DEMO_MODE ? 'kaskos_demo_data_v1' : 'kaskos_local_data_v4';
+      const SESSION_KEY = IS_DEMO_MODE ? 'kaskos_demo_session_v1' : 'kaskos_session_v4';
+      const SESSION_TOKEN_KEY = IS_DEMO_MODE ? 'kaskos_demo_session_token_v1' : 'kaskos_session_token_v4';
+      const LOCAL_ACCOUNTS_KEY = IS_DEMO_MODE ? 'kaskos_demo_accounts_v1' : 'kaskos_local_accounts_v4';
+
+      const DEFAULT_LOCAL_ACCOUNTS = IS_DEMO_MODE
+        ? [{ id: 'DEMO-ADMIN', username: 'admin.demo', password: '123456', nama: 'Admin Demo', role: 'Admin' }]
+        : [];
+
+      let currentUser = null;
+      let currentSessionToken = '';
+
+      function getLocalAccounts() {
+        try {
+          const raw = localStorage.getItem(LOCAL_ACCOUNTS_KEY);
+          if (raw) {
+            const arr = JSON.parse(raw);
+            if (Array.isArray(arr) && arr.length) return arr;
+          }
+        } catch (e) { /* ignore */ }
+        return DEFAULT_LOCAL_ACCOUNTS.map(a => ({ ...a }));
+      }
+
+      function saveLocalAccounts(arr) {
+        try { localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(arr)); } catch (e) { /* ignore */ }
+      }
+
+      function getSavedSession() {
+        try {
+          const s = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
+          if (s) return JSON.parse(s);
+        } catch (e) { /* ignore */ }
+        return null;
+      }
+
+      function getSavedSessionToken() {
+        try {
+          return localStorage.getItem(SESSION_TOKEN_KEY) || sessionStorage.getItem(SESSION_TOKEN_KEY) || '';
+        } catch (e) { /* ignore */ }
+        return '';
+      }
+
+      function saveSession(user, remember, sessionToken) {
+        currentUser = user;
+        currentSessionToken = sessionToken ? String(sessionToken) : '';
+        try {
+          const data = JSON.stringify(user);
+          if (remember) {
+            localStorage.setItem(SESSION_KEY, data);
+            if (currentSessionToken) localStorage.setItem(SESSION_TOKEN_KEY, currentSessionToken);
+            else localStorage.removeItem(SESSION_TOKEN_KEY);
+            sessionStorage.removeItem(SESSION_KEY);
+            sessionStorage.removeItem(SESSION_TOKEN_KEY);
+          } else {
+            sessionStorage.setItem(SESSION_KEY, data);
+            if (currentSessionToken) sessionStorage.setItem(SESSION_TOKEN_KEY, currentSessionToken);
+            else sessionStorage.removeItem(SESSION_TOKEN_KEY);
+            localStorage.removeItem(SESSION_KEY);
+            localStorage.removeItem(SESSION_TOKEN_KEY);
+          }
+        } catch (e) { /* ignore */ }
+      }
+
+      function clearSession() {
+        currentUser = null;
+        currentSessionToken = '';
+        try {
+          localStorage.removeItem(SESSION_KEY);
+          sessionStorage.removeItem(SESSION_KEY);
+          localStorage.removeItem(SESSION_TOKEN_KEY);
+          sessionStorage.removeItem(SESSION_TOKEN_KEY);
+        } catch (e) { /* ignore */ }
+      }
+
+      function handleUnauthorizedResponse(res) {
+        if (res && res.code === 'UNAUTHORIZED') {
+          clearSession();
+          showLoginOverlay();
+          showToast(res.error || 'Sesi login berakhir, silakan login ulang.', true);
+          return true;
+        }
+        return false;
+      }
+
+      function isAdmin() {
+        return !currentUser || currentUser.role === 'Admin' || currentUser.role === 'SuperAdmin';
+      }
+
+      function applyRoleUI() {
+        const admin = isAdmin();
+        const fab = document.getElementById('fabAddTransaction');
+        if (fab) {
+          fab.disabled = !admin;
+          fab.classList.toggle('opacity-40', !admin);
+          fab.classList.toggle('cursor-not-allowed', !admin);
+        }
+        const btnAddRes = document.getElementById('btnAddResident');
+        if (btnAddRes) btnAddRes.classList.toggle('hidden', !admin);
+        const setForm = document.getElementById('settingsForm');
+        if (setForm) {
+          setForm.querySelectorAll('input, button[type="submit"], #btnAddExpenseCat').forEach(el => {
+            el.disabled = !admin;
+            el.classList.toggle('opacity-60', !admin);
+          });
+        }
+        const expCatMgr = document.getElementById('expenseCategoriesManager');
+        if (expCatMgr) expCatMgr.classList.toggle('hidden', !admin);
+        const pwdForm = document.getElementById('changePasswordForm');
+        const pwdLockedBox = document.getElementById('residentPwdLockedBox');
+        if (pwdForm) pwdForm.classList.toggle('hidden', !admin);
+        if (pwdLockedBox) pwdLockedBox.classList.toggle('hidden', admin);
+        if (admin) {
+          populatePasswordTargetAccounts();
+          loadAccountsFromServer();
+        }
+        if (currentUser) {
+          const initials = (currentUser.nama || currentUser.username || 'KM').split(' ').slice(0, 2).map(s => s[0]).join('').toUpperCase();
+          document.getElementById('accountAvatar').textContent = initials;
+          document.getElementById('accountDisplayName').textContent = currentUser.nama || currentUser.username;
+          document.getElementById('accountUsername').textContent = currentUser.username;
+          document.getElementById('accountRoleBadge').textContent = currentUser.role;
+        }
+      }
+
+      function showLoginOverlay() {
+        const ov = document.getElementById('loginOverlay');
+        ov.classList.remove('hidden');
+        ov.classList.add('flex');
+        document.getElementById('loginError').classList.add('hidden');
+        document.getElementById('loginPassword').value = '';
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function hideLoginOverlay() {
+        const ov = document.getElementById('loginOverlay');
+        ov.classList.add('hidden');
+        ov.classList.remove('flex');
+        applyRoleUI();
+      }
+
+      function getApiConfig() {
+        return {
+          url: IS_DEMO_MODE ? '' : GAS_API_URL.trim(),
+          token: (GAS_API_TOKEN || '').trim()
+        };
+      }
+
+      async function apiGet(action) {
+        if (IS_DEMO_MODE) throw new Error('Mode demo tidak menggunakan backend.');
+        const cfg = getApiConfig();
+        if (!cfg.url) throw new Error('URL API belum diatur.');
+        const qs = new URLSearchParams({ action: action });
+        if (cfg.token) qs.set('token', cfg.token);
+        if (currentSessionToken) qs.set('sessionToken', currentSessionToken);
+        const sep = cfg.url.includes('?') ? '&' : '?';
+        const res = await fetch(cfg.url + sep + qs.toString(), { method: 'GET' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      }
+
+      async function apiPost(payload) {
+        if (IS_DEMO_MODE) throw new Error('Mode demo tidak menggunakan backend.');
+        const cfg = getApiConfig();
+        if (!cfg.url) throw new Error('URL API belum diatur.');
+        const body = Object.assign({}, payload);
+        if (cfg.token) body.token = cfg.token;
+        if (currentSessionToken && !['login', 'requestPasswordReset', 'confirmPasswordReset'].includes(body.action)) {
+          body.sessionToken = currentSessionToken;
+        }
+        // Wajib text/plain;charset=utf-8 agar tidak memicu CORS OPTIONS preflight di Apps Script
+        const res = await fetch(cfg.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      }
+
+      function setConnBadge(mode, label) {
+        const badge = document.getElementById('connBadge');
+        const dot = document.getElementById('connDot');
+        if (dot) {
+          dot.className = mode === 'connected'
+            ? 'sm:hidden w-2 h-2 rounded-full bg-kas-500 shrink-0'
+            : mode === 'loading'
+              ? 'sm:hidden w-2 h-2 rounded-full bg-kas-500 animate-pulse shrink-0'
+              : mode === 'error'
+                ? 'sm:hidden w-2 h-2 rounded-full bg-red-500 shrink-0'
+                : 'sm:hidden w-2 h-2 rounded-full bg-emas-500 shrink-0';
+          dot.title = label || '';
+        }
+        if (!badge) return;
+        if (mode === 'connected') {
+          badge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-kas-100 text-kas-800 border border-kas-200 shrink-0';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-kas-500"></span>' + escapeHtml(label || 'Sheets Aktif');
+        } else if (mode === 'loading') {
+          badge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-kas-100 text-kas-800 border border-kas-200 shrink-0';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-kas-500 animate-pulse"></span>' + escapeHtml(label || 'Sinkron...');
+        } else if (mode === 'error') {
+          badge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-100 text-red-700 border border-red-200 shrink-0';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>' + escapeHtml(label || 'Offline');
+        } else {
+          badge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emas-100 text-emas-600 border border-emas-200 shrink-0';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emas-500"></span>' + escapeHtml(label || 'Mode Lokal');
+        }
+      }
+
+      const DEFAULT_EXPENSE_CATEGORIES = [
+        'Listrik',
+        'Air / PDAM',
+        'Gas & Dapur',
+        'WiFi / Internet',
+        'Kebersihan',
+        'Perbaikan',
+        'Lainnya'
+      ];
+
+      const EXPENSE_ICON_MAP = {
+        'Listrik': 'zap',
+        'Air / PDAM': 'droplets',
+        'Gas & Dapur': 'flame',
+        'WiFi / Internet': 'wifi',
+        'Kebersihan': 'sparkles',
+        'Perbaikan': 'wrench',
+        'Lainnya': 'shopping-bag'
+      };
+
+      const CATEGORIES = {
+        Masuk: [
+          { name: 'Iuran Bulanan', icon: 'home' },
+          { name: 'Denda', icon: 'clock' },
+          { name: 'Donasi / Lainnya', icon: 'gift' },
+          { name: 'Saldo Awal', icon: 'wallet' }
+        ],
+        Keluar: DEFAULT_EXPENSE_CATEGORIES.map(name => ({ name, icon: EXPENSE_ICON_MAP[name] || 'tag' }))
+      };
+
+      let managedAccounts = [];
+
+      function getExpenseCategoryNames() {
+        const raw = state.settings && state.settings.kategoriKeluar;
+        if (Array.isArray(raw) && raw.length) {
+          const seen = new Set();
+          const cleaned = [];
+          raw.forEach(x => {
+            const name = String(x || '').trim();
+            const key = name.toLowerCase();
+            if (name && !seen.has(key)) {
+              seen.add(key);
+              cleaned.push(name);
+            }
+          });
+          if (cleaned.length) return cleaned;
+        }
+        return DEFAULT_EXPENSE_CATEGORIES.slice();
+      }
+
+      function getCategoriesForType(tipe) {
+        if (tipe === 'Keluar') {
+          return getExpenseCategoryNames().map(name => ({ name, icon: EXPENSE_ICON_MAP[name] || 'tag' }));
+        }
+        return CATEGORIES.Masuk;
+      }
+
+      function syncOldPwdFieldVisibility() {
+        const sel = document.getElementById('pwdTargetAccount');
+        const oldInp = document.getElementById('oldPwdInput');
+        const hint = document.getElementById('pwdResetHint');
+        if (!sel || !oldInp) return;
+        const target = String(sel.value || '').trim().toLowerCase();
+        const self = currentUser ? String(currentUser.username || '').trim().toLowerCase() : '';
+        const isSelf = !target || target === self;
+        oldInp.classList.toggle('hidden', !isSelf);
+        oldInp.required = isSelf;
+        if (!isSelf) oldInp.value = '';
+        if (hint) hint.classList.toggle('hidden', isSelf);
+      }
+
+      function populatePasswordTargetAccounts() {
+        const sel = document.getElementById('pwdTargetAccount');
+        if (!sel) return;
+        const prev = sel.value;
+        let list = managedAccounts;
+        if (!list || !list.length) {
+          list = getApiConfig().url
+            ? [
+                { username: currentUser ? currentUser.username : 'admin', nama: currentUser ? currentUser.nama : 'Bendahara Mess', role: 'Admin' },
+                { username: 'penghuni', nama: 'Penghuni Mess', role: 'Penghuni' }
+              ]
+            : getLocalAccounts().map(a => ({ username: a.username, nama: a.nama, role: a.role }));
+        }
+        sel.innerHTML = list.map(a =>
+          `<option value="${escapeHtml(a.username)}">${escapeHtml(a.username)} — ${escapeHtml(a.nama || a.role)} (${escapeHtml(a.role)})</option>`
+        ).join('');
+        if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+        else if (currentUser && [...sel.options].some(o => o.value === currentUser.username)) sel.value = currentUser.username;
+        syncOldPwdFieldVisibility();
+      }
+
+      async function loadAccountsFromServer() {
+        if (!getApiConfig().url || !isAdmin() || !currentSessionToken) return;
+        try {
+          const res = await apiPost({ action: 'getAccounts' });
+          if (res && res.ok && Array.isArray(res.accounts) && res.accounts.length) {
+            managedAccounts = res.accounts;
+            populatePasswordTargetAccounts();
+          }
+        } catch (e) { /* abaikan jika Code.gs versi lama */ }
+      }
+
+      function renderExpenseCategoriesSettings() {
+        const box = document.getElementById('expenseCategoriesList');
+        if (!box) return;
+        const names = getExpenseCategoryNames();
+        const admin = isAdmin();
+        box.innerHTML = names.map(name => `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emas-50 text-kas-900 border border-emas-200">
+            <i data-lucide="${EXPENSE_ICON_MAP[name] || 'tag'}" class="w-3 h-3 text-emas-600"></i>
+            <span>${escapeHtml(name)}</span>
+            ${admin && names.length > 1 ? `
+              <button type="button" data-del-cat="${escapeHtml(name)}" title="Hapus kategori ${escapeHtml(name)}" class="ml-0.5 text-red-500 hover:text-red-700 leading-none">
+                <i data-lucide="x" class="w-3 h-3"></i>
+              </button>
+            ` : ''}
+          </span>
+        `).join('');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function persistExpenseCategories(newCategories, successMsg) {
+        const newSet = Object.assign({}, state.settings, {
+          kategoriKeluar: newCategories
+        });
+        const commit = () => {
+          state.settings = newSet;
+          saveLocal();
+          renderExpenseCategoriesSettings();
+          renderFilterCategories();
+          renderCategoryChips();
+          showToast(successMsg);
+        };
+        if (getApiConfig().url) {
+          apiPost({ action: 'saveSettings', data: newSet })
+            .then(r => {
+              if (r && r.ok) commit();
+              else if (!handleUnauthorizedResponse(r)) {
+                showToast('Gagal menyimpan kategori: ' + ((r && r.error) || ''), true);
+              }
+            })
+            .catch(err => showToast('Error API: ' + err.message, true));
+        } else {
+          commit();
+        }
+      }
+
+      const MONTH_NAMES = [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+      ];
+
+      function buildDefaultState() {
+        return {
+          settings: {
+            namaMess: 'KasKos Demo',
+            alamat: 'Kawasan Contoh',
+            iuranDefault: 150000,
+            saldoAwal: 650000
+          },
+          residents: [
+            { id: 'PGH-1', nama: 'Ahmad Fauzi', kamar: 'A1', noHp: '081234567801', iuranDefault: 150000, status: 'Aktif' },
+            { id: 'PGH-2', nama: 'Budi Santoso', kamar: 'A2', noHp: '081234567802', iuranDefault: 150000, status: 'Aktif' },
+            { id: 'PGH-3', nama: 'Rizky Pratama', kamar: 'A3', noHp: '081234567803', iuranDefault: 150000, status: 'Aktif' },
+            { id: 'PGH-4', nama: 'Dimas Saputra', kamar: 'B1', noHp: '081234567804', iuranDefault: 150000, status: 'Aktif' },
+            { id: 'PGH-5', nama: 'Fajar Nugroho', kamar: 'B2', noHp: '081234567805', iuranDefault: 150000, status: 'Aktif' },
+            { id: 'PGH-6', nama: 'Hendra Wijaya', kamar: 'B3', noHp: '081234567806', iuranDefault: 150000, status: 'Aktif' }
+          ],
+          transactions: [
+            { id: 'TRX-101', tanggal: '2026-12-03', tipe: 'Masuk', kategori: 'Iuran Bulanan', nominal: 150000, penghuniId: 'PGH-1', penghuniNama: 'Ahmad Fauzi', bulanIuran: '2026-12', metode: 'Transfer Bank', catatan: 'Iuran Des kamar A1', createdAt: '2026-12-03T08:10:00Z' },
+            { id: 'TRX-102', tanggal: '2026-12-04', tipe: 'Masuk', kategori: 'Iuran Bulanan', nominal: 150000, penghuniId: 'PGH-2', penghuniNama: 'Budi Santoso', bulanIuran: '2026-12', metode: 'QRIS', catatan: 'Iuran Des kamar A2', createdAt: '2026-12-04T09:20:00Z' },
+            { id: 'TRX-103', tanggal: '2026-12-05', tipe: 'Keluar', kategori: 'Listrik', nominal: 200000, penghuniId: '', penghuniNama: '', bulanIuran: '', metode: 'E-Wallet', catatan: 'Token listrik lantai 1 & 2', createdAt: '2026-12-05T14:00:00Z' },
+            { id: 'TRX-104', tanggal: '2026-12-06', tipe: 'Masuk', kategori: 'Iuran Bulanan', nominal: 150000, penghuniId: 'PGH-3', penghuniNama: 'Rizky Pratama', bulanIuran: '2026-12', metode: 'Tunai', catatan: 'Iuran Des kamar A3', createdAt: '2026-12-06T18:30:00Z' },
+            { id: 'TRX-105', tanggal: '2026-12-08', tipe: 'Keluar', kategori: 'WiFi / Internet', nominal: 275000, penghuniId: '', penghuniNama: '', bulanIuran: '', metode: 'Transfer Bank', catatan: 'Tagihan IndiHome bulanan', createdAt: '2026-12-08T10:15:00Z' },
+            { id: 'TRX-106', tanggal: '2026-12-10', tipe: 'Masuk', kategori: 'Iuran Bulanan', nominal: 150000, penghuniId: 'PGH-4', penghuniNama: 'Dimas Saputra', bulanIuran: '2026-12', metode: 'QRIS', catatan: 'Iuran Des kamar B1', createdAt: '2026-12-10T11:40:00Z' },
+            { id: 'TRX-107', tanggal: '2026-12-12', tipe: 'Keluar', kategori: 'Gas & Dapur', nominal: 88000, penghuniId: '', penghuniNama: '', bulanIuran: '', metode: 'Tunai', catatan: 'Galon air 2 + Gas LPG 3kg', createdAt: '2026-12-12T16:10:00Z' },
+            { id: 'TRX-108', tanggal: '2026-12-15', tipe: 'Keluar', kategori: 'Kebersihan', nominal: 60000, penghuniId: '', penghuniNama: '', bulanIuran: '', metode: 'Tunai', catatan: 'Iuran sampah & sabun pel', createdAt: '2026-12-15T07:50:00Z' },
+            { id: 'TRX-091', tanggal: '2026-11-05', tipe: 'Masuk', kategori: 'Iuran Bulanan', nominal: 900000, penghuniId: '', penghuniNama: 'Rekap 6 Penghuni', bulanIuran: '2026-11', metode: 'Transfer Bank', catatan: 'Total iuran November', createdAt: '2026-11-05T10:00:00Z' },
+            { id: 'TRX-092', tanggal: '2026-11-18', tipe: 'Keluar', kategori: 'Listrik', nominal: 250000, penghuniId: '', penghuniNama: '', bulanIuran: '', metode: 'E-Wallet', catatan: 'Token listrik November', createdAt: '2026-11-18T11:00:00Z' },
+            { id: 'TRX-093', tanggal: '2026-11-20', tipe: 'Keluar', kategori: 'WiFi / Internet', nominal: 275000, penghuniId: '', penghuniNama: '', bulanIuran: '', metode: 'Transfer Bank', catatan: 'Tagihan WiFi November', createdAt: '2026-11-20T12:00:00Z' },
+            { id: 'TRX-081', tanggal: '2026-10-06', tipe: 'Masuk', kategori: 'Iuran Bulanan', nominal: 900000, penghuniId: '', penghuniNama: 'Rekap 6 Penghuni', bulanIuran: '2026-10', metode: 'Transfer Bank', catatan: 'Total iuran Oktober', createdAt: '2026-10-06T10:00:00Z' },
+            { id: 'TRX-082', tanggal: '2026-10-15', tipe: 'Keluar', kategori: 'Air / PDAM', nominal: 145000, penghuniId: '', penghuniNama: '', bulanIuran: '', metode: 'Tunai', catatan: 'PDAM Oktober', createdAt: '2026-10-15T10:00:00Z' },
+            { id: 'TRX-083', tanggal: '2026-10-22', tipe: 'Keluar', kategori: 'WiFi / Internet', nominal: 275000, penghuniId: '', penghuniNama: '', bulanIuran: '', metode: 'Transfer Bank', catatan: 'Tagihan WiFi Oktober', createdAt: '2026-10-22T10:00:00Z' },
+            { id: 'TRX-084', tanggal: '2026-10-25', tipe: 'Keluar', kategori: 'Perbaikan', nominal: 180000, penghuniId: '', penghuniNama: '', bulanIuran: '', metode: 'Tunai', catatan: 'Ganti kran kamar mandi', createdAt: '2026-10-25T10:00:00Z' },
+            { id: 'TRX-071', tanggal: '2026-09-05', tipe: 'Masuk', kategori: 'Iuran Bulanan', nominal: 750000, penghuniId: '', penghuniNama: 'Rekap 5 Penghuni', bulanIuran: '2026-09', metode: 'Tunai', catatan: 'Total iuran September', createdAt: '2026-09-05T10:00:00Z' },
+            { id: 'TRX-072', tanggal: '2026-09-12', tipe: 'Keluar', kategori: 'Listrik', nominal: 210000, penghuniId: '', penghuniNama: '', bulanIuran: '', metode: 'E-Wallet', catatan: 'Token listrik September', createdAt: '2026-09-12T10:00:00Z' },
+            { id: 'TRX-073', tanggal: '2026-09-20', tipe: 'Keluar', kategori: 'WiFi / Internet', nominal: 275000, penghuniId: '', penghuniNama: '', bulanIuran: '', metode: 'Transfer Bank', catatan: 'Tagihan WiFi September', createdAt: '2026-09-20T10:00:00Z' },
+            { id: 'TRX-061', tanggal: '2026-08-05', tipe: 'Masuk', kategori: 'Iuran Bulanan', nominal: 750000, penghuniId: '', penghuniNama: 'Rekap 5 Penghuni', bulanIuran: '2026-08', metode: 'Transfer Bank', catatan: 'Total iuran Agustus', createdAt: '2026-08-05T10:00:00Z' },
+            { id: 'TRX-062', tanggal: '2026-08-19', tipe: 'Keluar', kategori: 'Gas & Dapur', nominal: 130000, penghuniId: '', penghuniNama: '', bulanIuran: '', metode: 'Tunai', catatan: 'Gas & belanja dapur', createdAt: '2026-08-19T10:00:00Z' },
+            { id: 'TRX-063', tanggal: '2026-08-21', tipe: 'Keluar', kategori: 'WiFi / Internet', nominal: 275000, penghuniId: '', penghuniNama: '', bulanIuran: '', metode: 'Transfer Bank', catatan: 'WiFi Agustus', createdAt: '2026-08-21T10:00:00Z' },
+            { id: 'TRX-051', tanggal: '2026-07-05', tipe: 'Masuk', kategori: 'Iuran Bulanan', nominal: 750000, penghuniId: '', penghuniNama: 'Rekap 5 Penghuni', bulanIuran: '2026-07', metode: 'Tunai', catatan: 'Total iuran Juli', createdAt: '2026-07-05T10:00:00Z' },
+            { id: 'TRX-052', tanggal: '2026-07-15', tipe: 'Keluar', kategori: 'Listrik', nominal: 200000, penghuniId: '', penghuniNama: '', bulanIuran: '', metode: 'E-Wallet', catatan: 'Listrik Juli', createdAt: '2026-07-15T10:00:00Z' },
+            { id: 'TRX-053', tanggal: '2026-07-22', tipe: 'Keluar', kategori: 'WiFi / Internet', nominal: 275000, penghuniId: '', penghuniNama: '', bulanIuran: '', metode: 'Transfer Bank', catatan: 'WiFi Juli', createdAt: '2026-07-22T10:00:00Z' }
+          ]
+        };
+      }
+
+      let state = buildDefaultState();
+      let currentView = 'beranda';
+      let selectedMonth = '2026-12';
+      let trxFilterType = 'all';
+      let pghFilter = 'all';
+      let formType = 'Masuk';
+      let formCategory = 'Iuran Bulanan';
+      let confirmCallback = null;
+
+      let miniChart = null;
+      let fullBarChart = null;
+      let doughnutChart = null;
+
+      // Utility
+      function formatRp(num) {
+        const n = Math.round(Number(num) || 0);
+        const abs = Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return (n < 0 ? '-Rp ' : 'Rp ') + abs;
+      }
+
+      function formatMonthLabel(ym) {
+        if (!ym || !ym.includes('-')) return ym || '-';
+        const [y, m] = ym.split('-');
+        const idx = parseInt(m, 10) - 1;
+        return (MONTH_NAMES[idx] || m) + ' ' + y;
+      }
+
+      function formatShortMonth(ym) {
+        const [y, m] = ym.split('-');
+        const idx = parseInt(m, 10) - 1;
+        return (MONTH_NAMES[idx] || m).slice(0, 3);
+      }
+
+      function formatDateID(iso) {
+        if (!iso) return '-';
+        const [y, m, d] = iso.slice(0, 10).split('-');
+        const idx = parseInt(m, 10) - 1;
+        return `${parseInt(d, 10)} ${(MONTH_NAMES[idx] || m).slice(0, 3)} ${y}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function getCatIcon(tipe, kategori) {
+        const list = getCategoriesForType(tipe) || [];
+        const found = list.find(c => c.name === kategori);
+        return found ? found.icon : (tipe === 'Masuk' ? 'arrow-down-left' : 'tag');
+      }
+
+      function showToast(msg, isErr) {
+        const el = document.getElementById('toast');
+        const txt = document.getElementById('toastMsg');
+        txt.textContent = msg;
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+        el.style.backgroundColor = isErr ? '#991b1b' : '#064e3b';
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }, 2600);
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('Rekap WA berhasil disalin!')).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Rekap WA berhasil disalin!');
+        } catch (e) {
+          showToast('Gagal menyalin teks.', true);
+        }
+        document.body.removeChild(ta);
+      }
+
+      function saveLocal() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) { /* ignore storage errors */ }
+      }
+
+      function loadLocal() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.transactions) && Array.isArray(parsed.residents)) {
+              state = parsed;
+            }
+          }
+        } catch (e) { /* ignore */ }
+      }
+
+      function getCurrentYm() {
+        const months = new Set(['2026-12']);
+        state.transactions.forEach(t => { if (t.tanggal) months.add(t.tanggal.slice(0, 7)); });
+        const sorted = Array.from(months).sort().reverse();
+        return sorted[0] || '2026-12';
+      }
+
+      function populateMonthOptions() {
+        const sel = document.getElementById('globalMonthSelect');
+        const months = new Set();
+        const now = new Date();
+        for (let i = 0; i < 6; i++) {
+          const d = new Date(2026, 11 - i, 1);
+          months.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+        }
+        months.add(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
+        state.transactions.forEach(t => {
+          if (t.tanggal && t.tanggal.length >= 7) months.add(t.tanggal.slice(0, 7));
+          if (t.bulanIuran && t.bulanIuran.length >= 7) months.add(t.bulanIuran.slice(0, 7));
+        });
+        const sorted = Array.from(months).sort().reverse();
+        if (!sorted.includes(selectedMonth)) selectedMonth = sorted[0];
+        sel.innerHTML = sorted.map(ym => `<option value="${ym}" ${ym === selectedMonth ? 'selected' : ''}>${formatMonthLabel(ym)}</option>`).join('');
+      }
+
+      function getLast6Months() {
+        const [y, m] = selectedMonth.split('-').map(Number);
+        const list = [];
+        for (let i = 5; i >= 0; i--) {
+          const d = new Date(y, (m - 1) - i, 1);
+          list.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+        }
+        return list;
+      }
+
+      function normalizeYm(val, fallbackDate) {
+        if (val) {
+          const s = String(val).trim();
+          const mIso = s.match(/^(\d{4})-(\d{2})/);
+          if (mIso) return `${mIso[1]}-${mIso[2]}`;
+          const parsed = new Date(s);
+          if (!isNaN(parsed.getTime())) {
+            return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}`;
+          }
+        }
+        return fallbackDate ? String(fallbackDate).slice(0, 7) : '';
+      }
+
+      function formatMonthShortYear(ym) {
+        if (!ym || !ym.includes('-')) return ym || '-';
+        const [y, m] = ym.split('-');
+        const idx = parseInt(m, 10) - 1;
+        return `${(MONTH_NAMES[idx] || m).slice(0, 3)} ${y}`;
+      }
+
+      function getResidentPaymentInfo(resId, ym) {
+        const res = state.residents.find(r => String(r.id) === String(resId));
+        const resName = res ? String(res.nama || '').trim().toLowerCase() : '';
+        const target = Math.max(0, Number(res && res.iuranDefault) || Number(state.settings && state.settings.iuranDefault) || 0);
+        const paidAmount = state.transactions.reduce((sum, t) => {
+          if (String(t.tipe || '').trim().toLowerCase() !== 'masuk') return sum;
+          if (String(t.kategori || '').trim().toLowerCase() !== 'iuran bulanan') return sum;
+          const matchId = String(t.penghuniId || '').trim() !== '' && String(t.penghuniId).trim() === String(resId).trim();
+          const matchName = resName !== '' && String(t.penghuniNama || '').trim().toLowerCase() === resName;
+          if (!matchId && !matchName) return sum;
+          const trxYm = normalizeYm(t.bulanIuran, t.tanggal);
+          if (trxYm !== ym) return sum;
+          return sum + (Number(t.nominal) || 0);
+        }, 0);
+
+        const remaining = Math.max(0, target - paidAmount);
+        let status = 'belum';
+        if (target > 0 ? paidAmount >= target : paidAmount > 0) {
+          status = 'lunas';
+        } else if (paidAmount > 0) {
+          status = 'kurang';
+        }
+        return { ym, target, paidAmount, remaining, status, isPaid: status === 'lunas' };
+      }
+
+      function getResidentMonthBreakdown(resId, currentYm) {
+        const current = getResidentPaymentInfo(resId, currentYm);
+        const res = state.residents.find(r => String(r.id) === String(resId));
+        const resName = res ? String(res.nama || '').trim().toLowerCase() : '';
+        const activeNames = new Set(
+          state.residents.map(r => String(r.nama || '').trim().toLowerCase()).filter(Boolean)
+        );
+
+        // Kumpulkan bulan-bulan sebelumnya yang memiliki catatan iuran per penghuni
+        const prevMonthsSet = new Set();
+        // Kumpulkan bulan-bulan depan yang sudah pernah dibayar penghuni ini
+        const futureMonthsSet = new Set();
+
+        state.transactions.forEach(t => {
+          if (String(t.tipe || '').trim().toLowerCase() !== 'masuk') return;
+          if (String(t.kategori || '').trim().toLowerCase() !== 'iuran bulanan') return;
+          const trxYm = normalizeYm(t.bulanIuran, t.tanggal);
+          if (!trxYm || trxYm === currentYm) return;
+
+          const tPid = String(t.penghuniId || '').trim();
+          const tName = String(t.penghuniNama || '').trim().toLowerCase();
+          const isIndividual = tPid !== '' || (tName !== '' && activeNames.has(tName));
+          if (!isIndividual) return;
+
+          const isThisResident = (tPid !== '' && tPid === String(resId).trim()) || (resName !== '' && tName === resName);
+
+          if (trxYm < currentYm) {
+            prevMonthsSet.add(trxYm);
+          } else if (trxYm > currentYm && isThisResident) {
+            futureMonthsSet.add(trxYm);
+          }
+        });
+
+        const prevArrears = Array.from(prevMonthsSet)
+          .sort()
+          .map(ym => getResidentPaymentInfo(resId, ym))
+          .filter(info => info.status !== 'lunas');
+
+        const futurePayments = Array.from(futureMonthsSet)
+          .sort()
+          .map(ym => getResidentPaymentInfo(resId, ym))
+          .filter(info => info.paidAmount > 0);
+
+        return { current, prevArrears, futurePayments };
+      }
+
+      function buildPaymentSummaryText(breakdown) {
+        const parts = [];
+        const c = breakdown.current;
+        const curLabel = formatMonthLabel(c.ym);
+        if (c.status === 'lunas') {
+          parts.push(`Lunas iuran ${curLabel}`);
+        } else if (c.status === 'kurang') {
+          parts.push(`Kurang bayar ${curLabel} (dibayar ${formatRp(c.paidAmount)}, kurang ${formatRp(c.remaining)})`);
+        } else {
+          parts.push(`Belum bayar ${curLabel}`);
+        }
+        if (breakdown.prevArrears.length) {
+          const arrText = breakdown.prevArrears.map(a =>
+            a.status === 'kurang'
+              ? `${formatMonthShortYear(a.ym)} (kurang ${formatRp(a.remaining)})`
+              : `${formatMonthShortYear(a.ym)} (belum)`
+          ).join(', ');
+          parts.push(`Tunggakan: ${arrText}`);
+        }
+        if (breakdown.futurePayments.length) {
+          const futText = breakdown.futurePayments.map(f =>
+            f.status === 'lunas'
+              ? `${formatMonthShortYear(f.ym)} (lunas)`
+              : `${formatMonthShortYear(f.ym)} (kurang ${formatRp(f.remaining)})`
+          ).join(', ');
+          parts.push(`Bayar dimuka: ${futText}`);
+        }
+        return parts.join(' | ');
+      }
+
+      function isResidentPaid(resId, ym) {
+        return getResidentPaymentInfo(resId, ym).isPaid;
+      }
+
+      async function getAllDataFromServer(showDoneToast) {
+        const cfg = getApiConfig();
+        /* API URL dikonfigurasi lewat GAS_API_URL */
+
+        if (!cfg.url) {
+          loadLocal();
+          if (IS_DEMO_MODE) saveLocal();
+          selectedMonth = getCurrentYm();
+          setConnBadge('local', IS_DEMO_MODE ? 'Mode Demo' : 'Mode Lokal');
+          renderAll();
+          return;
+        }
+
+        setConnBadge('loading', 'Memuat Sheets...');
+        try {
+          const res = await apiGet('getAppData');
+          if (res && res.ok) {
+            state.transactions = res.transactions || [];
+            state.residents = res.residents || [];
+            if (res.settings) state.settings = res.settings;
+            saveLocal();
+            selectedMonth = getCurrentYm();
+            setConnBadge('connected', 'Sheets Aktif');
+            renderAll();
+            if (showDoneToast) showToast('Sinkronisasi Google Sheets berhasil!');
+          } else {
+            if (handleUnauthorizedResponse(res)) return;
+            setConnBadge('error', 'API Error');
+            showToast('Gagal memuat: ' + ((res && res.error) || 'Respons tidak valid'), true);
+            loadLocal();
+            renderAll();
+          }
+        } catch (err) {
+          setConnBadge('error', 'Offline');
+          showToast('Tidak terhubung ke API: ' + err.message, true);
+          loadLocal();
+          renderAll();
+        }
+      }
+
+      // Navigation
+      function switchView(view) {
+        currentView = view;
+        document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+        const target = document.getElementById('view-' + view);
+        if (target) {
+          target.classList.remove('hidden');
+          target.classList.remove('view-animate');
+          void target.offsetWidth;
+          target.classList.add('view-animate');
+        }
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const active = btn.dataset.nav === view;
+          btn.className = active
+            ? 'nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 px-3 rounded-2xl text-kas-800 bg-kas-100/80 transition min-w-[60px]'
+            : 'nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 px-3 rounded-2xl text-kas-800/60 hover:text-kas-800 transition min-w-[60px]';
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (view === 'laporan') {
+          setTimeout(() => renderCharts(), 50);
+        } else if (view === 'beranda') {
+          setTimeout(() => renderCharts(), 50);
+        }
+      }
+
+      // Rendering
+      function renderAll() {
+        populateMonthOptions();
+        document.getElementById('headerMessName').textContent = state.settings.namaMess || 'KasKos';
+        document.getElementById('kpiMonthLabel').textContent = formatMonthLabel(selectedMonth);
+        document.getElementById('penghuniMonthLabel').textContent = formatMonthLabel(selectedMonth);
+
+        const totalMasukAll = state.transactions.filter(t => t.tipe === 'Masuk').reduce((s, t) => s + (Number(t.nominal) || 0), 0);
+        const totalKeluarAll = state.transactions.filter(t => t.tipe === 'Keluar').reduce((s, t) => s + (Number(t.nominal) || 0), 0);
+        const saldoAwal = Number(state.settings.saldoAwal) || 0;
+        const sisaKas = saldoAwal + totalMasukAll - totalKeluarAll;
+
+        const monthTrx = state.transactions.filter(t => t.tanggal.slice(0, 7) === selectedMonth);
+        const masukBulan = monthTrx.filter(t => t.tipe === 'Masuk');
+        const keluarBulan = monthTrx.filter(t => t.tipe === 'Keluar');
+        const sumMasukBulan = masukBulan.reduce((s, t) => s + (Number(t.nominal) || 0), 0);
+        const sumKeluarBulan = keluarBulan.reduce((s, t) => s + (Number(t.nominal) || 0), 0);
+
+        document.getElementById('kpiSisaKas').textContent = formatRp(sisaKas);
+        document.getElementById('kpiSaldoNote').textContent = `Saldo awal ${formatRp(saldoAwal)} + mutasi bersih`;
+        document.getElementById('kpiMasuk').textContent = formatRp(sumMasukBulan);
+        document.getElementById('kpiMasukCount').textContent = `${masukBulan.length} transaksi bulan ini`;
+        document.getElementById('kpiKeluar').textContent = formatRp(sumKeluarBulan);
+        document.getElementById('kpiKeluarCount').textContent = `${keluarBulan.length} transaksi bulan ini`;
+
+        const hBadge = document.getElementById('kpiHealthBadge');
+        if (sisaKas >= 500000) {
+          hBadge.textContent = 'Kas Sehat';
+          hBadge.className = 'px-2.5 py-1 rounded-lg bg-emas-400 text-kas-900 text-[11px] font-bold shadow-sm';
+        } else if (sisaKas >= 100000) {
+          hBadge.textContent = 'Cukup';
+          hBadge.className = 'px-2.5 py-1 rounded-lg bg-emas-200 text-kas-900 text-[11px] font-bold shadow-sm';
+        } else {
+          hBadge.textContent = 'Perlu Iuran';
+          hBadge.className = 'px-2.5 py-1 rounded-lg bg-red-500 text-white text-[11px] font-bold shadow-sm';
+        }
+
+        // Residents Paid Progress
+        const aktif = state.residents.filter(r => r.status === 'Aktif');
+        const lunasCount = aktif.filter(r => isResidentPaid(r.id, selectedMonth)).length;
+        const pct = aktif.length > 0 ? Math.round((lunasCount / aktif.length) * 100) : 0;
+        document.getElementById('kpiLunasCount').textContent = lunasCount;
+        document.getElementById('kpiTotalPenghuni').textContent = aktif.length;
+        document.getElementById('kpiLunasPct').textContent = pct + '%';
+        document.getElementById('kpiLunasBar').style.width = pct + '%';
+
+        // Report Totals
+        document.getElementById('repTotalMasuk').textContent = formatRp(totalMasukAll);
+        document.getElementById('repTotalKeluar').textContent = formatRp(totalKeluarAll);
+        document.getElementById('repSurplusBulan').textContent = formatRp(sumMasukBulan - sumKeluarBulan);
+
+        // Settings Form Values
+        document.getElementById('setNamaMess').value = state.settings.namaMess || '';
+        document.getElementById('setAlamat').value = state.settings.alamat || '';
+        document.getElementById('setIuranDefault').value = formatNumDots(state.settings.iuranDefault || 150000);
+        document.getElementById('setSaldoAwal').value = formatNumDots(state.settings.saldoAwal || 0);
+        const recMailEl = document.getElementById('setRecoveryEmail');
+        if (recMailEl) recMailEl.value = state.settings.recoveryEmail || '';
+
+        renderRecentTransactions();
+        renderFilterCategories();
+        renderAllTransactions();
+        renderResidents();
+        renderExpenseCategoriesSettings();
+        renderCharts();
+
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderRecentTransactions() {
+        const container = document.getElementById('recentTransactionsList');
+        const sorted = [...state.transactions].sort((a, b) => (b.tanggal + (b.createdAt || '')).localeCompare(a.tanggal + (a.createdAt || ''))).slice(0, 5);
+        if (!sorted.length) {
+          container.innerHTML = `<p class="text-xs text-kas-700/70 py-8 text-center">Belum ada transaksi. Tekan tombol <b>+</b> di tengah bawah untuk mulai mencatat.</p>`;
+          return;
+        }
+        container.innerHTML = sorted.map(t => {
+          const isIn = t.tipe === 'Masuk';
+          const icon = getCatIcon(t.tipe, t.kategori);
+          return `
+            <div class="py-3 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${isIn ? 'bg-kas-100 text-kas-700' : 'bg-emas-100 text-emas-600'}">
+                  <i data-lucide="${icon}" class="w-4.5 h-4.5"></i>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-kas-900 truncate">${escapeHtml(t.kategori)}${t.penghuniNama ? ' • ' + escapeHtml(t.penghuniNama) : ''}</p>
+                  <p class="text-[11px] text-kas-700/70 truncate">${formatDateID(t.tanggal)} · ${escapeHtml(t.metode)}${t.catatan ? ' · ' + escapeHtml(t.catatan) : ''}</p>
+                </div>
+              </div>
+              <p class="text-sm font-extrabold tabular-nums shrink-0 ${isIn ? 'text-kas-700' : 'text-emas-600'}">${isIn ? '+' : '-'}${formatRp(t.nominal)}</p>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderFilterCategories() {
+        const sel = document.getElementById('filterCategory');
+        const prev = sel.value || 'all';
+        const cats = new Set();
+        state.transactions.forEach(t => { if (t.kategori) cats.add(t.kategori); });
+        sel.innerHTML = `<option value="all">Semua Kategori</option>` + Array.from(cats).sort().map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+        if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+      }
+
+      function renderAllTransactions() {
+        const q = (document.getElementById('searchTrx').value || '').toLowerCase().trim();
+        const cat = document.getElementById('filterCategory').value;
+        const scope = document.getElementById('filterScope').value;
+
+        const filtered = state.transactions
+          .filter(t => {
+            if (scope === 'month' && t.tanggal.slice(0, 7) !== selectedMonth) return false;
+            if (trxFilterType !== 'all' && t.tipe !== trxFilterType) return false;
+            if (cat !== 'all' && t.kategori !== cat) return false;
+            if (q) {
+              const hay = `${t.kategori} ${t.penghuniNama} ${t.catatan} ${t.metode} ${t.tanggal}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => (b.tanggal + (b.createdAt || '')).localeCompare(a.tanggal + (a.createdAt || '')));
+
+        const totIn = filtered.filter(t => t.tipe === 'Masuk').reduce((s, t) => s + Number(t.nominal || 0), 0);
+        const totOut = filtered.filter(t => t.tipe === 'Keluar').reduce((s, t) => s + Number(t.nominal || 0), 0);
+        document.getElementById('filteredSummary').innerHTML = `<span class="text-kas-700">+${formatRp(totIn)}</span> · <span class="text-emas-600">-${formatRp(totOut)}</span> (${filtered.length} data)`;
+
+        const box = document.getElementById('allTransactionsList');
+        if (!filtered.length) {
+          box.innerHTML = `<div class="card-soft rounded-3xl p-8 text-center text-xs text-kas-700/75">Tidak ada transaksi yang cocok dengan filter ini.</div>`;
+          return;
+        }
+        box.innerHTML = filtered.map(t => {
+          const isIn = t.tipe === 'Masuk';
+          const icon = getCatIcon(t.tipe, t.kategori);
+          return `
+            <div class="card-soft rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-kas-300 transition">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${isIn ? 'bg-kas-100 text-kas-700' : 'bg-emas-100 text-emas-600'}">
+                  <i data-lucide="${icon}" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <p class="text-sm font-bold text-kas-900">${escapeHtml(t.kategori)}</p>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isIn ? 'bg-kas-50 text-kas-700 border border-kas-200' : 'bg-emas-50 text-emas-600 border border-emas-200'}">${escapeHtml(t.metode)}</span>
+                    ${t.penghuniNama ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-kas-900/5 text-kas-800">${escapeHtml(t.penghuniNama)}</span>` : ''}
+                  </div>
+                  <p class="text-xs text-kas-700/75 mt-0.5 truncate">${formatDateID(t.tanggal)}${t.catatan ? ' — ' + escapeHtml(t.catatan) : ''}</p>
+                </div>
+              </div>
+              <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0 pl-14 sm:pl-0">
+                <p class="text-base font-extrabold tabular-nums ${isIn ? 'text-kas-700' : 'text-emas-600'}">${isIn ? '+' : '-'}${formatRp(t.nominal)}</p>
+                ${isAdmin() ? `<div class="flex items-center gap-1">
+                  <button type="button" data-edit-trx="${t.id}" title="Ubah" class="p-2 rounded-xl bg-kas-50 hover:bg-kas-100 text-kas-700 transition">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" data-del-trx="${t.id}" title="Hapus" class="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 transition">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderResidents() {
+        const aktif = state.residents.filter(r => r.status === 'Aktif');
+        const lunasCount = aktif.filter(r => isResidentPaid(r.id, selectedMonth)).length;
+        const pct = aktif.length > 0 ? Math.round((lunasCount / aktif.length) * 100) : 0;
+        document.getElementById('pghProgressText').textContent = `${lunasCount} / ${aktif.length} Lunas (${pct}%)`;
+        document.getElementById('pghProgressBar').style.width = pct + '%';
+
+        const filtered = state.residents.filter(r => {
+          const info = getResidentPaymentInfo(r.id, selectedMonth);
+          if (pghFilter === 'lunas') return r.status === 'Aktif' && info.status === 'lunas';
+          if (pghFilter === 'kurang') return r.status === 'Aktif' && info.status === 'kurang';
+          if (pghFilter === 'belum') return r.status === 'Aktif' && info.status !== 'lunas';
+          return true;
+        });
+
+        const grid = document.getElementById('residentsGrid');
+        if (!filtered.length) {
+          grid.innerHTML = `<div class="md:col-span-2 lg:col-span-3 card-soft rounded-3xl p-8 text-center text-xs text-kas-700/75">Tidak ada penghuni dalam filter ini.</div>`;
+          return;
+        }
+        grid.innerHTML = filtered.map(r => {
+          const breakdown = getResidentMonthBreakdown(r.id, selectedMonth);
+          const info = breakdown.current;
+          const paid = info.status === 'lunas';
+          const partial = info.status === 'kurang';
+          const initials = (r.nama || '?').split(' ').slice(0, 2).map(s => s[0]).join('').toUpperCase();
+          const waPhone = String(r.noHp || '').replace(/[^0-9]/g, '').replace(/^0/, '62');
+          const waLines = [];
+          if (paid) {
+            waLines.push(`Halo ${r.nama}, terima kasih sudah melunasi iuran ${state.settings.namaMess} bulan ${formatMonthLabel(selectedMonth)}.`);
+          } else if (partial) {
+            waLines.push(`Halo ${r.nama}, pembayaran iuran ${state.settings.namaMess} bulan ${formatMonthLabel(selectedMonth)} sudah diterima ${formatRp(info.paidAmount)} dari ${formatRp(info.target)}. Sisa kurang bayar: ${formatRp(info.remaining)}.`);
+          } else {
+            waLines.push(`Halo ${r.nama}, pengingat ramah untuk iuran ${state.settings.namaMess} bulan ${formatMonthLabel(selectedMonth)} sebesar ${formatRp(info.target)}.`);
+          }
+          if (breakdown.prevArrears.length) {
+            const arrTxt = breakdown.prevArrears.map(a =>
+              a.status === 'kurang'
+                ? `${formatMonthLabel(a.ym)} (kurang ${formatRp(a.remaining)})`
+                : `${formatMonthLabel(a.ym)} (belum dibayar)`
+            ).join(', ');
+            waLines.push(`Catatan tunggakan sebelumnya: ${arrTxt}.`);
+          }
+          if (breakdown.futurePayments.length) {
+            const futTxt = breakdown.futurePayments.map(f =>
+              f.status === 'lunas'
+                ? `${formatMonthLabel(f.ym)} (lunas)`
+                : `${formatMonthLabel(f.ym)} (dibayar ${formatRp(f.paidAmount)}, kurang ${formatRp(f.remaining)})`
+            ).join(', ');
+            waLines.push(`Pembayaran bulan depan: ${futTxt}.`);
+          }
+          waLines.push('Terima kasih!');
+          const waMsg = waLines.join(' ');
+          const waUrl = waPhone ? `https://wa.me/${waPhone}?text=${encodeURIComponent(waMsg)}` : '';
+          const badgeCls = r.status !== 'Aktif'
+            ? 'bg-gray-100 text-gray-600'
+            : (paid
+              ? 'bg-kas-100 text-kas-800 border border-kas-200'
+              : (partial
+                ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                : 'bg-emas-100 text-emas-600 border border-emas-300'));
+          const badgeText = r.status !== 'Aktif' ? 'Nonaktif' : (paid ? 'Lunas' : (partial ? 'Kurang Bayar' : 'Belum'));
+
+          const curMonthNote = paid
+            ? `<div class="flex items-center gap-1.5 text-[11px] font-semibold text-kas-800 bg-kas-50 border border-kas-100 rounded-xl px-2.5 py-1.5">
+                 <i data-lucide="badge-check" class="w-3.5 h-3.5 text-kas-600 shrink-0"></i>
+                 <span>Lunas iuran <b>${escapeHtml(formatMonthLabel(selectedMonth))}</b></span>
+               </div>`
+            : (partial
+              ? `<div class="flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5">
+                   <i data-lucide="alert-circle" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
+                   <span><b>${escapeHtml(formatMonthLabel(selectedMonth))}</b>: dibayar ${formatRp(info.paidAmount)} · kurang ${formatRp(info.remaining)}</span>
+                 </div>`
+              : `<div class="flex items-center gap-1.5 text-[11px] font-semibold text-emas-600 bg-emas-50 border border-emas-200 rounded-xl px-2.5 py-1.5">
+                   <i data-lucide="clock" class="w-3.5 h-3.5 text-emas-600 shrink-0"></i>
+                   <span>Belum bayar iuran <b>${escapeHtml(formatMonthLabel(selectedMonth))}</b></span>
+                 </div>`);
+
+          const prevArrearsHtml = breakdown.prevArrears.map(a => `
+            <div class="flex items-center gap-1.5 text-[11px] font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-2.5 py-1.5">
+              <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-red-600 shrink-0"></i>
+              <span>Tunggakan <b>${escapeHtml(formatMonthShortYear(a.ym))}</b>: ${a.status === 'kurang' ? `kurang ${formatRp(a.remaining)}` : 'belum dibayar'}</span>
+            </div>
+          `).join('');
+
+          const futurePayHtml = breakdown.futurePayments.map(f => `
+            <div class="flex items-center gap-1.5 text-[11px] font-semibold ${f.status === 'lunas' ? 'text-sky-800 bg-sky-50 border-sky-200' : 'text-indigo-800 bg-indigo-50 border-indigo-200'} border rounded-xl px-2.5 py-1.5">
+              <i data-lucide="calendar-check-2" class="w-3.5 h-3.5 shrink-0"></i>
+              <span>Bulan depan <b>${escapeHtml(formatMonthShortYear(f.ym))}</b>: ${f.status === 'lunas' ? 'lunas' : `dibayar ${formatRp(f.paidAmount)} (kurang ${formatRp(f.remaining)})`}</span>
+            </div>
+          `).join('');
+
+          return `
+            <div class="card-soft rounded-3xl p-4 flex flex-col justify-between gap-3 hover:border-kas-300 transition">
+              <div class="space-y-2.5">
+                <div class="flex items-start justify-between gap-2.5">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-11 h-11 rounded-2xl font-extrabold text-sm flex items-center justify-center shrink-0 ${paid ? 'bg-kas-700 text-emas-300' : (partial ? 'bg-amber-200 text-amber-900' : 'bg-emas-200 text-kas-900')}">${escapeHtml(initials)}</div>
+                    <div class="min-w-0">
+                      <p class="text-sm font-bold text-kas-900 truncate">${escapeHtml(r.nama)}</p>
+                      <p class="text-xs text-kas-700/75">Kamar ${escapeHtml(r.kamar)} · ${formatRp(info.target)}</p>
+                    </div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${badgeCls}">
+                    ${badgeText}
+                  </span>
+                </div>
+
+                ${r.status === 'Aktif' ? `
+                  <div class="space-y-1.5">
+                    ${curMonthNote}
+                    ${prevArrearsHtml}
+                    ${futurePayHtml}
+                  </div>
+                ` : ''}
+              </div>
+
+              <div class="flex items-center gap-2">
+                ${(!paid && r.status === 'Aktif' && isAdmin()) ? `
+                  <button type="button" data-pay-res="${r.id}" class="flex-1 py-2 rounded-xl ${partial ? 'bg-amber-600 hover:bg-amber-700' : 'bg-kas-700 hover:bg-kas-800'} text-white text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95">
+                    <i data-lucide="check" class="w-3.5 h-3.5 text-emas-300"></i>
+                    ${partial ? 'Lunasi Sisa' : 'Catat Bayar'}
+                  </button>
+                ` : `
+                  <div class="flex-1 py-2 rounded-xl ${partial ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-kas-50 text-kas-700 border-kas-100'} text-xs font-bold flex items-center justify-center gap-1.5 border">
+                    <i data-lucide="${paid ? 'badge-check' : (partial ? 'alert-circle' : 'clock')}" class="w-3.5 h-3.5"></i>
+                    ${r.status !== 'Aktif' ? 'Tidak Aktif' : (paid ? 'Sudah Lunas' : (partial ? 'Kurang Bayar' : 'Belum Bayar'))}
+                  </div>
+                `}
+                ${waUrl ? `
+                  <a href="${waUrl}" target="_blank" rel="noopener" title="Chat WhatsApp" class="p-2 rounded-xl bg-emas-100 hover:bg-emas-200 text-kas-900 transition">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                  </a>
+                ` : ''}
+                ${isAdmin() ? `
+                  <button type="button" data-edit-res="${r.id}" title="Edit penghuni" class="p-2 rounded-xl bg-kas-50 hover:bg-kas-100 text-kas-700 transition">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                  </button>
+                  <button type="button" data-del-res="${r.id}" title="Hapus penghuni" class="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 transition">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderCharts() {
+        if (typeof Chart === 'undefined') return;
+        const months = getLast6Months();
+        const labels = months.map(formatShortMonth);
+        const masukSeries = months.map(ym => state.transactions.filter(t => t.tipe === 'Masuk' && t.tanggal.slice(0, 7) === ym).reduce((s, t) => s + Number(t.nominal || 0), 0));
+        const keluarSeries = months.map(ym => state.transactions.filter(t => t.tipe === 'Keluar' && t.tanggal.slice(0, 7) === ym).reduce((s, t) => s + Number(t.nominal || 0), 0));
+
+        const commonOptions = {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, font: { family: 'Inter', size: 11, weight: '600' } } },
+            tooltip: {
+              callbacks: {
+                label: ctx => `${ctx.dataset.label}: ${formatRp(ctx.raw)}`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 11 } } },
+            y: {
+              beginAtZero: true,
+              grid: { color: '#e6f2ec' },
+              ticks: {
+                font: { family: 'Inter', size: 10 },
+                callback: v => v >= 1000000 ? (v / 1000000).toFixed(1) + 'jt' : (v >= 1000 ? Math.round(v / 1000) + 'rb' : v)
+              }
+            }
+          }
+        };
+
+        const miniCtx = document.getElementById('miniCashflowChart');
+        if (miniCtx) {
+          if (miniChart) miniChart.destroy();
+          miniChart = new Chart(miniCtx, {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [
+                { label: 'Masuk', data: masukSeries, backgroundColor: '#059669', borderRadius: 6, barPercentage: 0.72 },
+                { label: 'Keluar', data: keluarSeries, backgroundColor: '#facc15', borderRadius: 6, barPercentage: 0.72 }
+              ]
+            },
+            options: commonOptions
+          });
+        }
+
+        const fullCtx = document.getElementById('fullBarChart');
+        if (fullCtx) {
+          if (fullBarChart) fullBarChart.destroy();
+          fullBarChart = new Chart(fullCtx, {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [
+                { label: 'Uang Masuk', data: masukSeries, backgroundColor: '#047857', borderRadius: 8, barPercentage: 0.7 },
+                { label: 'Uang Keluar', data: keluarSeries, backgroundColor: '#eab308', borderRadius: 8, barPercentage: 0.7 }
+              ]
+            },
+            options: commonOptions
+          });
+        }
+
+        const doughCtx = document.getElementById('expenseDoughnutChart');
+        if (doughCtx) {
+          if (doughnutChart) doughnutChart.destroy();
+          const byCat = {};
+          state.transactions
+            .filter(t => t.tipe === 'Keluar' && t.tanggal.slice(0, 7) === selectedMonth)
+            .forEach(t => { byCat[t.kategori] = (byCat[t.kategori] || 0) + Number(t.nominal || 0); });
+          const cLabels = Object.keys(byCat);
+          const cValues = Object.values(byCat);
+          doughnutChart = new Chart(doughCtx, {
+            type: 'doughnut',
+            data: {
+              labels: cLabels.length ? cLabels : ['Belum ada pengeluaran'],
+              datasets: [{
+                data: cValues.length ? cValues : [1],
+                backgroundColor: cValues.length
+                  ? ['#047857', '#facc15', '#10b981', '#eab308', '#065f46', '#fde047', '#34d399']
+                  : ['#e5e7eb'],
+                borderWidth: 2,
+                borderColor: '#ffffff'
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '62%',
+              plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 10, font: { family: 'Inter', size: 11, weight: '600' } } },
+                tooltip: {
+                  callbacks: {
+                    label: ctx => cValues.length ? `${ctx.label}: ${formatRp(ctx.raw)}` : 'Tidak ada data'
+                  }
+                }
+              }
+            }
+          });
+        }
+      }
+
+      // Modal Helpers
+      function openModal(id) {
+        const el = document.getElementById(id);
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+
+      function setFormType(tipe, keepCat) {
+        formType = tipe;
+        const bIn = document.getElementById('btnTypeMasuk');
+        const bOut = document.getElementById('btnTypeKeluar');
+        if (tipe === 'Masuk') {
+          bIn.className = 'py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition bg-kas-700 text-white shadow-sm';
+          bOut.className = 'py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition text-kas-800';
+        } else {
+          bIn.className = 'py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition text-kas-800';
+          bOut.className = 'py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition bg-emas-400 text-kas-900 shadow-sm';
+        }
+        const cats = getCategoriesForType(tipe);
+        if (!keepCat || !cats.some(c => c.name === formCategory)) {
+          formCategory = cats[0].name;
+        }
+        renderCategoryChips();
+        updateResidentFieldVisibility();
+      }
+
+      function renderCategoryChips() {
+        const box = document.getElementById('categoryChips');
+        const cats = getCategoriesForType(formType);
+        box.innerHTML = cats.map(c => {
+          const active = c.name === formCategory;
+          const activeCls = formType === 'Masuk'
+            ? 'bg-kas-700 text-white border-kas-700'
+            : 'bg-emas-400 text-kas-900 border-emas-500';
+          return `
+            <button type="button" data-cat="${escapeHtml(c.name)}" class="cat-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition ${active ? activeCls : 'bg-white text-kas-800 border-kas-200 hover:bg-kas-50'}">
+              <i data-lucide="${c.icon}" class="w-3.5 h-3.5"></i>
+              ${escapeHtml(c.name)}
+            </button>
+          `;
+        }).join('');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function updateResidentFieldVisibility() {
+        const show = formType === 'Masuk' && (formCategory === 'Iuran Bulanan' || formCategory === 'Denda');
+        document.getElementById('residentFieldWrap').classList.toggle('hidden', !show);
+      }
+
+      function populateResidentDropdown(selectedId) {
+        const sel = document.getElementById('trxPenghuni');
+        const list = state.residents.filter(r => r.status === 'Aktif' || String(r.id) === String(selectedId));
+        sel.innerHTML = `<option value="">-- Pilih Penghuni --</option>` + list.map(r => `<option value="${escapeHtml(r.id)}" ${String(r.id) === String(selectedId) ? 'selected' : ''}>${escapeHtml(r.nama)} (Kamar ${escapeHtml(r.kamar)})</option>`).join('');
+      }
+
+      function formatNumDots(n) {
+        const num = Math.round(Number(n) || 0);
+        return num ? String(num).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '0';
+      }
+
+      function parseDots(id, fallback) {
+        const el = document.getElementById(id);
+        const digits = (el && el.value ? el.value : '').replace(/[^0-9]/g, '');
+        return digits ? Number(digits) : fallback;
+      }
+
+      function formatNominalInput(input) {
+        const digits = input.value.replace(/[^0-9]/g, '');
+        input.value = digits ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+      }
+
+      function openAddTransactionModal(preset) {
+        document.getElementById('trxModalTitle').textContent = preset && preset.id ? 'Edit Transaksi' : 'Tambah Transaksi';
+        document.getElementById('trxId').value = preset && preset.id ? preset.id : '';
+        const tipe = (preset && preset.tipe) || 'Masuk';
+        formCategory = (preset && preset.kategori) || getCategoriesForType(tipe)[0].name;
+        setFormType(tipe, true);
+        populateResidentDropdown(preset && preset.penghuniId ? preset.penghuniId : '');
+        const nomInput = document.getElementById('trxNominalDisplay');
+        nomInput.value = preset && preset.nominal ? String(preset.nominal).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+        document.getElementById('trxTanggal').value = (preset && preset.tanggal) || `${selectedMonth}-${String(Math.min(new Date().getDate(), 28)).padStart(2, '0')}`;
+        document.getElementById('trxBulanIuran').value = (preset && preset.bulanIuran) || selectedMonth;
+        document.getElementById('trxMetode').value = (preset && preset.metode) || 'Tunai';
+        document.getElementById('trxCatatan').value = (preset && preset.catatan) || '';
+        openModal('trxModal');
+      }
+
+      function openResidentModal(res) {
+        document.getElementById('resModalTitle').textContent = res ? 'Edit Penghuni' : 'Tambah Penghuni';
+        document.getElementById('resId').value = res ? res.id : '';
+        document.getElementById('resNama').value = res ? res.nama : '';
+        document.getElementById('resKamar').value = res ? res.kamar : '';
+        document.getElementById('resNoHp').value = res ? res.noHp : '';
+        document.getElementById('resIuran').value = formatNumDots(res ? res.iuranDefault : (state.settings.iuranDefault || 150000));
+        document.getElementById('resStatus').value = res ? res.status : 'Aktif';
+        openModal('residentModal');
+      }
+
+      function askConfirm(title, message, onOk) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        confirmCallback = onOk;
+        openModal('confirmModal');
+      }
+
+      function exportCsv() {
+        const headers = ['ID', 'Tanggal', 'Tipe', 'Kategori', 'Nominal', 'Penghuni', 'BulanIuran', 'Metode', 'Catatan'];
+        const rows = state.transactions.map(t => [
+          t.id, t.tanggal, t.tipe, t.kategori, t.nominal, t.penghuniNama, t.bulanIuran, t.metode, t.catatan
+        ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+        const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `KasKos-${selectedMonth}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('File CSV berhasil diunduh!');
+      }
+
+      function getMonthlyReportPayload() {
+        const monthTrx = state.transactions
+          .filter(t => t.tanggal && t.tanggal.slice(0, 7) === selectedMonth)
+          .sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+        const masukBulan = monthTrx.filter(t => t.tipe === 'Masuk').reduce((s, t) => s + Number(t.nominal || 0), 0);
+        const keluarBulan = monthTrx.filter(t => t.tipe === 'Keluar').reduce((s, t) => s + Number(t.nominal || 0), 0);
+        const totalIn = state.transactions.filter(t => t.tipe === 'Masuk').reduce((s, t) => s + Number(t.nominal || 0), 0);
+        const totalOut = state.transactions.filter(t => t.tipe === 'Keluar').reduce((s, t) => s + Number(t.nominal || 0), 0);
+        const saldoAwal = Number(state.settings.saldoAwal) || 0;
+        const sisaKas = saldoAwal + totalIn - totalOut;
+        const residentsStatus = state.residents
+          .filter(r => r.status === 'Aktif')
+          .map(r => {
+            const breakdown = getResidentMonthBreakdown(r.id, selectedMonth);
+            return {
+              nama: r.nama,
+              kamar: r.kamar,
+              iuran: breakdown.current.target,
+              status: buildPaymentSummaryText(breakdown)
+            };
+          });
+        return { monthTrx, masukBulan, keluarBulan, selisih: masukBulan - keluarBulan, saldoAwal, sisaKas, residentsStatus };
+      }
+
+      function exportExcelMonthly() {
+        if (typeof XLSX === 'undefined') {
+          showToast('Library Excel belum termuat. Periksa koneksi internet.', true);
+          return;
+        }
+        const rep = getMonthlyReportPayload();
+        const labelBulan = formatMonthLabel(selectedMonth);
+        const wb = XLSX.utils.book_new();
+
+        // Sheet 1: Ringkasan & Status Penghuni
+        const summaryRows = [
+          ['LAPORAN KAS BULANAN — ' + (state.settings.namaMess || 'KasKos').toUpperCase()],
+          ['Alamat', state.settings.alamat || '-'],
+          ['Periode', labelBulan],
+          ['Dicetak oleh', currentUser ? `${currentUser.nama} (${currentUser.role})` : 'Admin'],
+          [''],
+          ['RINGKASAN KEUANGAN', 'NOMINAL (Rp)'],
+          ['Saldo Awal Kas', rep.saldoAwal],
+          ['Total Uang Masuk (' + labelBulan + ')', rep.masukBulan],
+          ['Total Uang Keluar (' + labelBulan + ')', rep.keluarBulan],
+          ['Selisih Bersih Bulan Ini', rep.selisih],
+          ['Sisa Kas Total Saat Ini', rep.sisaKas],
+          [''],
+          ['STATUS IURAN PENGHUNI (' + labelBulan.toUpperCase() + ')', 'KAMAR', 'NOMINAL IURAN (Rp)', 'STATUS'],
+          ...rep.residentsStatus.map(r => [r.nama, r.kamar, r.iuran, r.status])
+        ];
+        const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
+        wsSummary['!cols'] = [{ wch: 36 }, { wch: 16 }, { wch: 20 }, { wch: 14 }];
+        XLSX.utils.book_append_sheet(wb, wsSummary, 'Ringkasan Kas');
+
+        // Sheet 2: Rincian Transaksi Bulan Ini
+        const trxRows = [
+          ['Tanggal', 'Tipe', 'Kategori', 'Nominal (Rp)', 'Penghuni', 'Metode', 'Catatan'],
+          ...rep.monthTrx.map(t => [
+            t.tanggal, t.tipe, t.kategori, Number(t.nominal) || 0,
+            t.penghuniNama || '', t.metode || '', t.catatan || ''
+          ])
+        ];
+        if (!rep.monthTrx.length) {
+          trxRows.push(['-', '-', 'Belum ada transaksi pada bulan ini', 0, '', '', '']);
+        }
+        const wsTrx = XLSX.utils.aoa_to_sheet(trxRows);
+        wsTrx['!cols'] = [{ wch: 12 }, { wch: 10 }, { wch: 18 }, { wch: 15 }, { wch: 20 }, { wch: 14 }, { wch: 32 }];
+        XLSX.utils.book_append_sheet(wb, wsTrx, 'Transaksi Bulan Ini');
+
+        const safeName = (state.settings.namaMess || 'KasKos').replace(/[^a-zA-Z0-9]+/g, '-');
+        XLSX.writeFile(wb, `Laporan-${safeName}-${selectedMonth}.xlsx`);
+        showToast('Laporan Excel (.xlsx) berhasil diunduh!');
+      }
+
+      function exportPdfMonthly() {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast('Library PDF belum termuat. Periksa koneksi internet.', true);
+          return;
+        }
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const rep = getMonthlyReportPayload();
+        const labelBulan = formatMonthLabel(selectedMonth);
+        const messName = state.settings.namaMess || 'KasKos';
+
+        // Header banner (emerald green + yellow accent bar)
+        doc.setFillColor(4, 120, 87);
+        doc.rect(0, 0, 210, 30, 'F');
+        doc.setFillColor(250, 204, 21);
+        doc.rect(0, 30, 210, 2.5, 'F');
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(17);
+        doc.setFont('helvetica', 'bold');
+        doc.text('LAPORAN KAS BULANAN', 14, 13);
+        doc.setFontSize(11);
+        doc.setTextColor(254, 240, 138);
+        doc.text(messName.toUpperCase(), 14, 21);
+        doc.setFontSize(9.5);
+        doc.setTextColor(236, 253, 245);
+        doc.text(`Periode: ${labelBulan}`, 196, 13, { align: 'right' });
+        doc.text(state.settings.alamat || '', 196, 21, { align: 'right' });
+
+        // KPI Summary boxes
+        const kpis = [
+          { label: 'Sisa Kas Total', value: formatRp(rep.sisaKas), color: [6, 78, 59] },
+          { label: 'Uang Masuk Bulan Ini', value: formatRp(rep.masukBulan), color: [5, 150, 105] },
+          { label: 'Uang Keluar Bulan Ini', value: formatRp(rep.keluarBulan), color: [202, 138, 4] },
+          { label: 'Selisih Bersih', value: formatRp(rep.selisih), color: [15, 41, 30] }
+        ];
+        const boxW = 43.5;
+        kpis.forEach((k, i) => {
+          const x = 14 + i * (boxW + 2.6);
+          doc.setFillColor(243, 248, 245);
+          doc.setDrawColor(209, 250, 229);
+          doc.roundedRect(x, 38, boxW, 18, 2, 2, 'FD');
+          doc.setFontSize(7.5);
+          doc.setTextColor(75, 85, 99);
+          doc.setFont('helvetica', 'normal');
+          doc.text(k.label, x + 3, 44);
+          doc.setFontSize(10.5);
+          doc.setTextColor(k.color[0], k.color[1], k.color[2]);
+          doc.setFont('helvetica', 'bold');
+          doc.text(k.value, x + 3, 52);
+        });
+
+        // Table 1: Rincian Transaksi
+        doc.setFontSize(10.5);
+        doc.setTextColor(6, 78, 59);
+        doc.setFont('helvetica', 'bold');
+        doc.text(`1. Rincian Transaksi (${labelBulan})`, 14, 65);
+
+        const trxBody = rep.monthTrx.length
+          ? rep.monthTrx.map(t => [
+              formatDateID(t.tanggal),
+              t.tipe,
+              t.kategori,
+              t.penghuniNama || '-',
+              t.metode || '-',
+              (t.tipe === 'Masuk' ? '+' : '-') + formatRp(t.nominal),
+              t.catatan || '-'
+            ])
+          : [['-', '-', 'Belum ada transaksi bulan ini', '-', '-', 'Rp 0', '-']];
+
+        doc.autoTable({
+          startY: 68,
+          head: [['Tanggal', 'Tipe', 'Kategori', 'Penghuni', 'Metode', 'Nominal', 'Catatan']],
+          body: trxBody,
+          styles: { fontSize: 7.5, cellPadding: 2.3 },
+          headStyles: { fillColor: [4, 120, 87], textColor: 255, fontStyle: 'bold' },
+          alternateRowStyles: { fillColor: [240, 253, 244] },
+          columnStyles: { 5: { halign: 'right', fontStyle: 'bold' } },
+          margin: { left: 14, right: 14 }
+        });
+
+        // Table 2: Status Iuran Penghuni
+        let nextY = (doc.lastAutoTable && doc.lastAutoTable.finalY ? doc.lastAutoTable.finalY : 90) + 10;
+        if (nextY > 240) { doc.addPage(); nextY = 20; }
+        doc.setFontSize(10.5);
+        doc.setTextColor(6, 78, 59);
+        doc.setFont('helvetica', 'bold');
+        doc.text(`2. Status Iuran Penghuni (${labelBulan})`, 14, nextY);
+
+        doc.autoTable({
+          startY: nextY + 3,
+          head: [['Nama Penghuni', 'Kamar', 'Iuran Default', 'Status']],
+          body: rep.residentsStatus.map(r => [r.nama, r.kamar, formatRp(r.iuran), r.status]),
+          styles: { fontSize: 8, cellPadding: 2.5 },
+          headStyles: { fillColor: [202, 138, 4], textColor: 255, fontStyle: 'bold' },
+          alternateRowStyles: { fillColor: [254, 252, 232] },
+          columnStyles: { 2: { halign: 'right' }, 3: { halign: 'center', fontStyle: 'bold' } },
+          margin: { left: 14, right: 14 }
+        });
+
+        // Footer
+        const pageCount = doc.internal.getNumberOfPages();
+        const printedBy = currentUser ? `${currentUser.nama} (${currentUser.role})` : 'Admin';
+        const printedAt = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+        for (let p = 1; p <= pageCount; p++) {
+          doc.setPage(p);
+          doc.setFontSize(7.5);
+          doc.setTextColor(107, 114, 128);
+          doc.setFont('helvetica', 'normal');
+          doc.text(`Dicetak pada ${printedAt} oleh ${printedBy} • KasKos`, 14, 290);
+          doc.text(`Halaman ${p} / ${pageCount}`, 196, 290, { align: 'right' });
+        }
+
+        const safeName = messName.replace(/[^a-zA-Z0-9]+/g, '-');
+        doc.save(`Laporan-${safeName}-${selectedMonth}.pdf`);
+        showToast('Laporan PDF berhasil dibuat!');
+      }
+
+      function copyWaSummary() {
+        const monthTrx = state.transactions.filter(t => t.tanggal.slice(0, 7) === selectedMonth);
+        const masuk = monthTrx.filter(t => t.tipe === 'Masuk').reduce((s, t) => s + Number(t.nominal || 0), 0);
+        const keluar = monthTrx.filter(t => t.tipe === 'Keluar').reduce((s, t) => s + Number(t.nominal || 0), 0);
+        const totalIn = state.transactions.filter(t => t.tipe === 'Masuk').reduce((s, t) => s + Number(t.nominal || 0), 0);
+        const totalOut = state.transactions.filter(t => t.tipe === 'Keluar').reduce((s, t) => s + Number(t.nominal || 0), 0);
+        const sisa = (Number(state.settings.saldoAwal) || 0) + totalIn - totalOut;
+        const aktif = state.residents.filter(r => r.status === 'Aktif');
+        const breakdownList = aktif.map(r => ({ res: r, breakdown: getResidentMonthBreakdown(r.id, selectedMonth) }));
+        const lunas = breakdownList.filter(x => x.breakdown.current.status === 'lunas').map(x => x.res.nama);
+        const kurang = breakdownList.filter(x => x.breakdown.current.status === 'kurang').map(x => `${x.res.nama} (kurang ${formatRp(x.breakdown.current.remaining)})`);
+        const belum = breakdownList.filter(x => x.breakdown.current.status === 'belum').map(x => x.res.nama);
+        const tunggakanLalu = breakdownList
+          .filter(x => x.breakdown.prevArrears.length > 0)
+          .map(x => `${x.res.nama}: ${x.breakdown.prevArrears.map(a => a.status === 'kurang' ? `${formatMonthShortYear(a.ym)} (kurang ${formatRp(a.remaining)})` : `${formatMonthShortYear(a.ym)} (belum)`).join(', ')}`);
+        const bayarDimuka = breakdownList
+          .filter(x => x.breakdown.futurePayments.length > 0)
+          .map(x => `${x.res.nama}: ${x.breakdown.futurePayments.map(f => f.status === 'lunas' ? `${formatMonthShortYear(f.ym)} (lunas)` : `${formatMonthShortYear(f.ym)} (kurang ${formatRp(f.remaining)})`).join(', ')}`);
+
+        const lines = [
+          `*LAPORAN KAS — ${state.settings.namaMess.toUpperCase()}*`,
+          `Periode: ${formatMonthLabel(selectedMonth)}`,
+          `--------------------------------`,
+          `Uang Masuk Bulan Ini: ${formatRp(masuk)}`,
+          `Uang Keluar Bulan Ini: ${formatRp(keluar)}`,
+          `*Sisa Kas Total: ${formatRp(sisa)}*`,
+          ``,
+          `Lunas ${formatMonthLabel(selectedMonth)} (${lunas.length}/${aktif.length}): ${lunas.length ? lunas.join(', ') : '-'}`
+        ];
+        if (kurang.length) {
+          lines.push(`Kurang Bayar (${kurang.length}): ${kurang.join(', ')}`);
+        }
+        lines.push(`Belum Bayar (${belum.length}): ${belum.length ? belum.join(', ') : 'Nihil 🎉'}`);
+        if (tunggakanLalu.length) {
+          lines.push(`Tunggakan Bulan Sebelumnya: ${tunggakanLalu.join(' | ')}`);
+        }
+        if (bayarDimuka.length) {
+          lines.push(`Pembayaran Bulan Depan: ${bayarDimuka.join(' | ')}`);
+        }
+        lines.push(``);
+        lines.push(`_Dicatat otomatis melalui KasKos_`);
+        const text = lines.join('\n');
+
+        // Cadangkan ke clipboard tanpa memblokir pembukaan WhatsApp
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(() => {});
+        }
+
+        const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+        const win = window.open(waUrl, '_blank', 'noopener');
+        if (!win) {
+          window.location.href = waUrl;
+        }
+        showToast('Membuka WhatsApp dengan rekap kas...');
+      }
+
+      // Event Binding
+      function bindEvents() {
+        document.querySelectorAll('[data-nav]').forEach(el => {
+          el.addEventListener('click', () => switchView(el.dataset.nav));
+        });
+
+        document.getElementById('fabAddTransaction').addEventListener('click', () => { if (!isAdmin()) { showToast('Hanya Admin yang dapat menambah transaksi.', true); return; } openAddTransactionModal(); });
+
+        document.getElementById('globalMonthSelect').addEventListener('change', e => {
+          selectedMonth = e.target.value;
+          renderAll();
+        });
+
+        document.getElementById('btnRefresh').addEventListener('click', () => {
+          getAllDataFromServer(true);
+        });
+
+        document.querySelectorAll('.quick-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const act = btn.dataset.quick;
+            if (act === 'masuk') { if (!isAdmin()) { showToast('Hanya Admin yang dapat mencatat transaksi.', true); return; } openAddTransactionModal({ tipe: 'Masuk', kategori: 'Iuran Bulanan' }); }
+            if (act === 'keluar') { if (!isAdmin()) { showToast('Hanya Admin yang dapat mencatat transaksi.', true); return; } openAddTransactionModal({ tipe: 'Keluar', kategori: 'Listrik' }); }
+            if (act === 'tunggakan') {
+              pghFilter = 'belum';
+              syncPghFilterBtns();
+              switchView('penghuni');
+            }
+            if (act === 'rekap') copyWaSummary();
+          });
+        });
+
+        // Close modals
+        document.querySelectorAll('[data-close]').forEach(btn => {
+          btn.addEventListener('click', () => closeModal(btn.dataset.close));
+        });
+        ['trxModal', 'residentModal', 'confirmModal', 'forgotPwdModal'].forEach(id => {
+          document.getElementById(id).addEventListener('click', e => {
+            if (e.target.id === id) closeModal(id);
+          });
+        });
+
+        // Forgot Admin Password Modal
+        const showForgotMsg = (msg, isErr) => {
+          const box = document.getElementById('forgotMsgBox');
+          box.textContent = msg;
+          box.className = isErr
+            ? 'rounded-xl text-xs font-semibold px-3 py-2.5 bg-red-50 border border-red-200 text-red-700'
+            : 'rounded-xl text-xs font-semibold px-3 py-2.5 bg-kas-50 border border-kas-200 text-kas-800';
+        };
+        document.getElementById('btnOpenForgotPwd').addEventListener('click', () => {
+          document.getElementById('forgotMsgBox').classList.add('hidden');
+          document.getElementById('forgotStep2Form').classList.add('hidden');
+          document.getElementById('forgotStep1Form').classList.remove('hidden');
+          document.getElementById('forgotOtpInput').value = '';
+          document.getElementById('forgotNewPwd').value = '';
+          const typedUser = (document.getElementById('loginUsername').value || '').trim();
+          document.getElementById('forgotUsername').value = typedUser || 'admin';
+          openModal('forgotPwdModal');
+          if (window.lucide) lucide.createIcons();
+        });
+        const sendOtpRequest = async () => {
+          const username = document.getElementById('forgotUsername').value.trim();
+          if (!username) {
+            showForgotMsg('Masukkan username admin terlebih dahulu.', true);
+            return;
+          }
+          if (!getApiConfig().url) {
+            showForgotMsg('Fitur OTP email hanya tersedia saat terhubung ke backend Apps Script.', true);
+            return;
+          }
+          const btnSend = document.getElementById('btnSendOtp');
+          const btnResend = document.getElementById('btnResendOtp');
+          btnSend.disabled = true;
+          btnResend.disabled = true;
+          try {
+            const res = await apiPost({ action: 'requestPasswordReset', username });
+            if (res && res.ok) {
+              showForgotMsg(res.message || 'Kode OTP telah dikirim ke email pemulihan.', false);
+              document.getElementById('forgotStep2Form').classList.remove('hidden');
+            } else {
+              showForgotMsg((res && res.error) || 'Gagal mengirim kode OTP.', true);
+            }
+          } catch (err) {
+            showForgotMsg('Gagal terhubung ke server: ' + err.message, true);
+          } finally {
+            btnSend.disabled = false;
+            btnResend.disabled = false;
+          }
+        };
+        document.getElementById('forgotStep1Form').addEventListener('submit', e => {
+          e.preventDefault();
+          sendOtpRequest();
+        });
+        document.getElementById('btnResendOtp').addEventListener('click', sendOtpRequest);
+        document.getElementById('forgotStep2Form').addEventListener('submit', async e => {
+          e.preventDefault();
+          const username = document.getElementById('forgotUsername').value.trim();
+          const otp = document.getElementById('forgotOtpInput').value.trim();
+          const newPassword = document.getElementById('forgotNewPwd').value;
+          const btnConfirm = document.getElementById('btnConfirmResetPwd');
+          btnConfirm.disabled = true;
+          try {
+            const res = await apiPost({
+              action: 'confirmPasswordReset',
+              username,
+              otp,
+              newPassword
+            });
+            if (res && res.ok) {
+              closeModal('forgotPwdModal');
+              document.getElementById('loginUsername').value = username;
+              document.getElementById('loginPassword').value = '';
+              showToast(res.message || 'Password admin berhasil direset!');
+            } else {
+              showForgotMsg((res && res.error) || 'Gagal mereset password.', true);
+            }
+          } catch (err) {
+            showForgotMsg('Gagal terhubung ke server: ' + err.message, true);
+          } finally {
+            btnConfirm.disabled = false;
+          }
+        });
+
+        document.getElementById('btnConfirmOk').addEventListener('click', () => {
+          closeModal('confirmModal');
+          if (typeof confirmCallback === 'function') {
+            confirmCallback();
+            confirmCallback = null;
+          }
+        });
+
+        // Transaction Form
+        document.getElementById('btnTypeMasuk').addEventListener('click', () => setFormType('Masuk'));
+        document.getElementById('btnTypeKeluar').addEventListener('click', () => setFormType('Keluar'));
+
+        document.getElementById('categoryChips').addEventListener('click', e => {
+          const btn = e.target.closest('.cat-chip');
+          if (!btn) return;
+          formCategory = btn.dataset.cat;
+          renderCategoryChips();
+          updateResidentFieldVisibility();
+        });
+
+        const tglInput = document.getElementById('trxTanggal');
+        const blnInput = document.getElementById('trxBulanIuran');
+        if (tglInput && blnInput) {
+          tglInput.addEventListener('change', () => {
+            if (!document.getElementById('trxId').value && tglInput.value) {
+              blnInput.value = tglInput.value.slice(0, 7);
+            }
+          });
+        }
+
+        const nomInput = document.getElementById('trxNominalDisplay');
+        nomInput.addEventListener('input', () => formatNominalInput(nomInput));
+        ['setIuranDefault', 'setSaldoAwal', 'resIuran'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener('input', () => formatNominalInput(el));
+        });
+        document.querySelectorAll('.amt-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            const val = Number(chip.dataset.amt);
+            if (chip.textContent.startsWith('+')) {
+              const cur = Number(nomInput.value.replace(/[^0-9]/g, '')) || 0;
+              nomInput.value = String(cur + val).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            } else {
+              nomInput.value = String(val).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            }
+          });
+        });
+
+        document.getElementById('trxPenghuni').addEventListener('change', e => {
+          const r = state.residents.find(x => String(x.id) === String(e.target.value));
+          if (r && !nomInput.value) {
+            nomInput.value = String(r.iuranDefault).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+          }
+        });
+
+        document.getElementById('trxForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const nominal = Number(nomInput.value.replace(/[^0-9]/g, '')) || 0;
+          if (nominal <= 0) {
+            showToast('Masukkan nominal lebih dari 0', true);
+            return;
+          }
+          const existingId = document.getElementById('trxId').value;
+          const pghId = document.getElementById('trxPenghuni').value;
+          const resObj = state.residents.find(r => String(r.id) === String(pghId));
+          const isResCat = formType === 'Masuk' && (formCategory === 'Iuran Bulanan' || formCategory === 'Denda');
+          if (formType === 'Masuk' && formCategory === 'Iuran Bulanan' && !resObj) {
+            showToast('Pilih nama Penghuni Mess agar status iuran otomatis terupdate.', true);
+            return;
+          }
+          const tglVal = document.getElementById('trxTanggal').value;
+          const blnIuranVal = isResCat ? (document.getElementById('trxBulanIuran').value || tglVal.slice(0, 7) || selectedMonth) : '';
+          const trx = {
+            id: existingId || ('TRX-' + Date.now()),
+            tanggal: document.getElementById('trxTanggal').value,
+            tipe: formType,
+            kategori: formCategory,
+            nominal,
+            penghuniId: isResCat && resObj ? resObj.id : '',
+            penghuniNama: isResCat && resObj ? resObj.nama : '',
+            bulanIuran: blnIuranVal,
+            metode: document.getElementById('trxMetode').value,
+            catatan: document.getElementById('trxCatatan').value.trim(),
+            createdAt: new Date().toISOString()
+          };
+
+          const commitLocal = () => {
+            const idx = state.transactions.findIndex(x => String(x.id) === String(trx.id));
+            if (idx !== -1) state.transactions[idx] = trx;
+            else state.transactions.unshift(trx);
+            saveLocal();
+            closeModal('trxModal');
+            selectedMonth = (isResCat && trx.bulanIuran) ? normalizeYm(trx.bulanIuran, trx.tanggal) : trx.tanggal.slice(0, 7);
+            renderAll();
+            showToast(existingId ? 'Transaksi diperbarui!' : 'Transaksi berhasil dicatat!');
+          };
+
+          if (getApiConfig().url) {
+            const btnSave = document.getElementById('btnSaveTrx');
+            btnSave.disabled = true;
+            apiPost({ action: 'saveTransaction', data: trx })
+              .then(res => {
+                if (res && res.ok) commitLocal();
+                else if (!handleUnauthorizedResponse(res)) {
+                  showToast('Gagal menyimpan: ' + ((res && res.error) || ''), true);
+                }
+              })
+              .catch(err => showToast('Error API: ' + err.message, true))
+              .finally(() => { btnSave.disabled = false; });
+          } else {
+            commitLocal();
+          }
+        });
+
+        // History Filters
+        document.getElementById('searchTrx').addEventListener('input', renderAllTransactions);
+        document.getElementById('filterCategory').addEventListener('change', renderAllTransactions);
+        document.getElementById('filterScope').addEventListener('change', renderAllTransactions);
+
+        document.querySelectorAll('.type-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            trxFilterType = btn.dataset.typefilter;
+            document.querySelectorAll('.type-chip').forEach(b => {
+              const active = b.dataset.typefilter === trxFilterType;
+              if (b.dataset.typefilter === 'all') {
+                b.className = active ? 'type-chip px-3 py-1.5 rounded-full text-xs font-bold transition bg-kas-700 text-white' : 'type-chip px-3 py-1.5 rounded-full text-xs font-bold transition bg-white text-kas-800 border border-kas-200';
+              } else if (b.dataset.typefilter === 'Masuk') {
+                b.className = active ? 'type-chip px-3 py-1.5 rounded-full text-xs font-bold transition bg-kas-600 text-white' : 'type-chip px-3 py-1.5 rounded-full text-xs font-bold transition bg-kas-50 text-kas-800 border border-kas-200';
+              } else {
+                b.className = active ? 'type-chip px-3 py-1.5 rounded-full text-xs font-bold transition bg-emas-400 text-kas-900' : 'type-chip px-3 py-1.5 rounded-full text-xs font-bold transition bg-emas-50 text-emas-600 border border-emas-200';
+              }
+            });
+            renderAllTransactions();
+          });
+        });
+
+        document.getElementById('allTransactionsList').addEventListener('click', e => {
+          const editBtn = e.target.closest('[data-edit-trx]');
+          if (editBtn) {
+            const t = state.transactions.find(x => String(x.id) === String(editBtn.dataset.editTrx));
+            if (t) openAddTransactionModal(t);
+            return;
+          }
+          const delBtn = e.target.closest('[data-del-trx]');
+          if (delBtn) {
+            const id = delBtn.dataset.delTrx;
+            askConfirm('Hapus Transaksi?', 'Transaksi ini akan dihapus dan sisa kas dihitung ulang.', () => {
+              const commit = () => {
+                state.transactions = state.transactions.filter(x => String(x.id) !== String(id));
+                saveLocal();
+                renderAll();
+                showToast('Transaksi dihapus');
+              };
+              if (getApiConfig().url) {
+                apiPost({ action: 'deleteTransaction', id })
+                  .then(r => {
+                    if (r && r.ok) commit();
+                    else if (!handleUnauthorizedResponse(r)) {
+                      showToast('Gagal hapus: ' + ((r && r.error) || ''), true);
+                    }
+                  })
+                  .catch(err => showToast('Error API: ' + err.message, true));
+              } else commit();
+            });
+          }
+        });
+
+        // Residents
+        document.getElementById('btnAddResident').addEventListener('click', () => openResidentModal(null));
+        document.querySelectorAll('.pgh-filter').forEach(btn => {
+          btn.addEventListener('click', () => {
+            pghFilter = btn.dataset.pghfilter;
+            syncPghFilterBtns();
+            renderResidents();
+          });
+        });
+
+        document.getElementById('residentsGrid').addEventListener('click', e => {
+          const payBtn = e.target.closest('[data-pay-res]');
+          if (payBtn) {
+            const r = state.residents.find(x => String(x.id) === String(payBtn.dataset.payRes));
+            if (r) {
+              const info = getResidentPaymentInfo(r.id, selectedMonth);
+              const nominalPreset = info.status === 'kurang' ? info.remaining : info.target;
+              const catatanPreset = info.status === 'kurang'
+                ? `Pelunasan iuran ${formatMonthLabel(selectedMonth)} kamar ${r.kamar}`
+                : `Iuran ${formatMonthLabel(selectedMonth)} kamar ${r.kamar}`;
+              openAddTransactionModal({
+                tipe: 'Masuk',
+                kategori: 'Iuran Bulanan',
+                penghuniId: r.id,
+                nominal: nominalPreset,
+                bulanIuran: selectedMonth,
+                catatan: catatanPreset
+              });
+            }
+            return;
+          }
+          const editBtn = e.target.closest('[data-edit-res]');
+          if (editBtn) {
+            const r = state.residents.find(x => String(x.id) === String(editBtn.dataset.editRes));
+            if (r) openResidentModal(r);
+            return;
+          }
+          const delBtn = e.target.closest('[data-del-res]');
+          if (delBtn) {
+            const id = delBtn.dataset.delRes;
+            askConfirm('Hapus Penghuni?', 'Data penghuni akan dihapus dari daftar.', () => {
+              const commit = () => {
+                state.residents = state.residents.filter(x => String(x.id) !== String(id));
+                saveLocal();
+                renderAll();
+                showToast('Penghuni dihapus');
+              };
+              if (getApiConfig().url) {
+                apiPost({ action: 'deleteResident', id })
+                  .then(r => {
+                    if (r && r.ok) commit();
+                    else if (!handleUnauthorizedResponse(r)) {
+                      showToast('Gagal hapus: ' + ((r && r.error) || ''), true);
+                    }
+                  })
+                  .catch(err => showToast('Error API: ' + err.message, true));
+              } else commit();
+            });
+          }
+        });
+
+        document.getElementById('residentForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const existingId = document.getElementById('resId').value;
+          const resObj = {
+            id: existingId || ('PGH-' + Date.now()),
+            nama: document.getElementById('resNama').value.trim(),
+            kamar: document.getElementById('resKamar').value.trim(),
+            noHp: document.getElementById('resNoHp').value.trim(),
+            iuranDefault: parseDots('resIuran', 150000),
+            status: document.getElementById('resStatus').value
+          };
+          const commit = () => {
+            const idx = state.residents.findIndex(x => String(x.id) === String(resObj.id));
+            if (idx !== -1) state.residents[idx] = resObj;
+            else state.residents.push(resObj);
+            saveLocal();
+            closeModal('residentModal');
+            renderAll();
+            showToast(existingId ? 'Data penghuni diperbarui!' : 'Penghuni baru ditambahkan!');
+          };
+          if (getApiConfig().url) {
+            apiPost({ action: 'saveResident', data: resObj })
+              .then(r => {
+                if (r && r.ok) commit();
+                else if (!handleUnauthorizedResponse(r)) {
+                  showToast('Gagal simpan: ' + ((r && r.error) || ''), true);
+                }
+              })
+              .catch(err => showToast('Error API: ' + err.message, true));
+          } else commit();
+        });
+
+        // Exports & Reports
+        document.getElementById('btnExportCsvTop').addEventListener('click', exportCsv);
+        document.getElementById('btnExportPdfReport').addEventListener('click', exportPdfMonthly);
+        document.getElementById('btnExportExcelReport').addEventListener('click', exportExcelMonthly);
+        document.getElementById('btnExportCsvReport').addEventListener('click', exportCsv);
+        document.getElementById('btnCopyWaReport').addEventListener('click', copyWaSummary);
+
+        // Settings
+        document.getElementById('settingsForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const newSet = {
+            namaMess: document.getElementById('setNamaMess').value.trim() || 'KasKos',
+            alamat: document.getElementById('setAlamat').value.trim(),
+            iuranDefault: parseDots('setIuranDefault', 150000),
+            saldoAwal: parseDots('setSaldoAwal', 0),
+            kategoriKeluar: getExpenseCategoryNames(),
+            recoveryEmail: (document.getElementById('setRecoveryEmail').value || '').trim()
+          };
+          const commit = () => {
+            state.settings = newSet;
+            saveLocal();
+            renderAll();
+            showToast('Pengaturan berhasil disimpan!');
+          };
+          if (getApiConfig().url) {
+            apiPost({ action: 'saveSettings', data: newSet })
+              .then(r => {
+                if (r && r.ok) commit();
+                else if (!handleUnauthorizedResponse(r)) {
+                  showToast('Gagal simpan: ' + ((r && r.error) || ''), true);
+                }
+              })
+              .catch(err => showToast('Error API: ' + err.message, true));
+          } else commit();
+        });
+
+        // Expense categories manager (Admin only)
+        const addExpenseCatHandler = () => {
+          if (!isAdmin()) {
+            showToast('Hanya Admin yang dapat menambah kategori.', true);
+            return;
+          }
+          const inp = document.getElementById('newExpenseCatInput');
+          const name = (inp.value || '').trim();
+          if (!name) {
+            showToast('Masukkan nama kategori terlebih dahulu.', true);
+            return;
+          }
+          const current = getExpenseCategoryNames();
+          if (current.some(c => c.toLowerCase() === name.toLowerCase())) {
+            showToast('Kategori tersebut sudah ada.', true);
+            return;
+          }
+          inp.value = '';
+          persistExpenseCategories([...current, name], `Kategori "${name}" ditambahkan!`);
+        };
+        document.getElementById('btnAddExpenseCat').addEventListener('click', addExpenseCatHandler);
+        document.getElementById('newExpenseCatInput').addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            addExpenseCatHandler();
+          }
+        });
+        document.getElementById('expenseCategoriesList').addEventListener('click', e => {
+          const btn = e.target.closest('[data-del-cat]');
+          if (!btn) return;
+          if (!isAdmin()) {
+            showToast('Hanya Admin yang dapat menghapus kategori.', true);
+            return;
+          }
+          const name = btn.dataset.delCat;
+          const current = getExpenseCategoryNames();
+          if (current.length <= 1) {
+            showToast('Minimal harus tersisa 1 kategori uang keluar.', true);
+            return;
+          }
+          askConfirm('Hapus Kategori?', `Kategori "${name}" akan dihapus dari pilihan uang keluar.`, () => {
+            const updated = current.filter(c => c !== name);
+            persistExpenseCategories(updated, `Kategori "${name}" dihapus!`);
+          });
+        });
+
+        // Target account switch in Admin password manager
+        document.getElementById('pwdTargetAccount').addEventListener('change', syncOldPwdFieldVisibility);
+
+        // Mobile & Desktop action buttons (refresh & logout)
+        document.querySelectorAll('[data-action="refresh"]').forEach(btn => {
+          btn.addEventListener('click', () => getAllDataFromServer(true));
+        });
+        document.querySelectorAll('[data-action="logout"]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (getApiConfig().url && currentSessionToken) {
+              apiPost({ action: 'logout' }).catch(() => {});
+            }
+            clearSession();
+            showLoginOverlay();
+            showToast('Anda telah keluar dari KasKos.');
+          });
+        });
+
+        // Toggle password visibility on Login screen
+        document.getElementById('btnToggleLoginPwd').addEventListener('click', () => {
+          const inp = document.getElementById('loginPassword');
+          inp.type = inp.type === 'password' ? 'text' : 'password';
+        });
+
+        const demoDisclaimer = document.getElementById('demoDisclaimer');
+        const fillDemoButton = document.getElementById('btnFillDemoAccount');
+        if (IS_DEMO_MODE) {
+          demoDisclaimer.classList.remove('hidden');
+          fillDemoButton.classList.remove('hidden');
+          document.getElementById('demoLoginDisclaimer').classList.remove('hidden');
+          document.getElementById('btnOpenForgotPwd').classList.add('hidden');
+        }
+        fillDemoButton.addEventListener('click', () => {
+          document.getElementById('loginUsername').value = 'admin.demo';
+          document.getElementById('loginPassword').value = '123456';
+          document.getElementById('loginPassword').focus();
+        });
+
+        // Login form submit
+        document.getElementById('loginForm').addEventListener('submit', async e => {
+          e.preventDefault();
+          const username = document.getElementById('loginUsername').value.trim();
+          const password = document.getElementById('loginPassword').value;
+          const remember = document.getElementById('loginRemember').checked;
+          const errBox = document.getElementById('loginError');
+          const errTxt = document.getElementById('loginErrorText');
+          const btn = document.getElementById('btnLoginSubmit');
+          errBox.classList.add('hidden');
+          btn.disabled = true;
+
+          try {
+            if (getApiConfig().url) {
+              const res = await apiPost({ action: 'login', username, password });
+              if (res && res.ok && res.user) {
+                saveSession(res.user, remember, res.sessionToken || '');
+                hideLoginOverlay();
+                getAllDataFromServer(false);
+                showToast('Selamat datang, ' + res.user.nama + '!');
+              } else {
+                errTxt.textContent = (res && res.error) || 'Login gagal.';
+                errBox.classList.remove('hidden');
+              }
+            } else {
+              const acc = getLocalAccounts().find(
+                a => a.username.toLowerCase() === username.toLowerCase() && a.password === password
+              );
+              if (acc) {
+                const user = { id: acc.id, username: acc.username, nama: acc.nama, role: acc.role };
+                saveSession(user, remember, '');
+                hideLoginOverlay();
+                getAllDataFromServer(false);
+                showToast('Selamat datang, ' + user.nama + '!');
+              } else {
+                errTxt.textContent = 'Username atau password salah.';
+                errBox.classList.remove('hidden');
+              }
+            }
+          } catch (err) {
+            errTxt.textContent = 'Gagal terhubung ke server: ' + err.message;
+            errBox.classList.remove('hidden');
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        // Change password form (Admin can update own password or reset Penghuni password)
+        document.getElementById('changePasswordForm').addEventListener('submit', async e => {
+          e.preventDefault();
+          if (!currentUser) return;
+          if (!isAdmin()) {
+            showToast('Hanya Admin yang dapat mengubah password.', true);
+            return;
+          }
+          const targetUsername = document.getElementById('pwdTargetAccount').value || currentUser.username;
+          const isSelf = targetUsername.toLowerCase() === String(currentUser.username || '').toLowerCase();
+          const oldPassword = document.getElementById('oldPwdInput').value;
+          const newPassword = document.getElementById('newPwdInput').value;
+          if (isSelf && !oldPassword) {
+            showToast('Masukkan password lama akun Anda.', true);
+            return;
+          }
+          if (newPassword.length < 5) {
+            showToast('Password baru minimal 5 karakter.', true);
+            return;
+          }
+          try {
+            if (getApiConfig().url) {
+              const res = await apiPost({
+                action: 'changePassword',
+                targetUsername,
+                oldPassword: isSelf ? oldPassword : '',
+                newPassword
+              });
+              if (res && res.ok) {
+                document.getElementById('oldPwdInput').value = '';
+                document.getElementById('newPwdInput').value = '';
+                showToast(res.message || 'Password berhasil diperbarui!');
+              } else if (!handleUnauthorizedResponse(res)) {
+                showToast((res && res.error) || 'Gagal mengubah password.', true);
+              }
+            } else {
+              const accs = getLocalAccounts();
+              const idx = accs.findIndex(a => a.username.toLowerCase() === targetUsername.toLowerCase());
+              if (idx !== -1 && (!isSelf || accs[idx].password === oldPassword)) {
+                accs[idx].password = newPassword;
+                saveLocalAccounts(accs);
+                document.getElementById('oldPwdInput').value = '';
+                document.getElementById('newPwdInput').value = '';
+                showToast(`Password lokal @${targetUsername} berhasil diperbarui!`);
+              } else {
+                showToast('Password lama tidak sesuai.', true);
+              }
+            }
+          } catch (err) {
+            showToast('Error: ' + err.message, true);
+          }
+        });
+      }
+
+      function syncPghFilterBtns() {
+        document.querySelectorAll('.pgh-filter').forEach(btn => {
+          const active = btn.dataset.pghfilter === pghFilter;
+          btn.className = active
+            ? 'pgh-filter px-3 py-1.5 rounded-full text-xs font-bold bg-kas-700 text-white'
+            : (btn.dataset.pghfilter === 'kurang'
+              ? 'pgh-filter px-3 py-1.5 rounded-full text-xs font-bold bg-white text-amber-700 border border-amber-200'
+              : (btn.dataset.pghfilter === 'belum'
+                ? 'pgh-filter px-3 py-1.5 rounded-full text-xs font-bold bg-white text-emas-600 border border-emas-200'
+                : 'pgh-filter px-3 py-1.5 rounded-full text-xs font-bold bg-white text-kas-800 border border-kas-200'));
+        });
+      }
+
+      // Daftarkan Service Worker (PWA) hanya pada http/https
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+      }
+      // Init
+      bindEvents();
+      const savedUser = getSavedSession();
+      if (savedUser && savedUser.username) {
+        currentUser = savedUser;
+        currentSessionToken = getSavedSessionToken();
+        hideLoginOverlay();
+        getAllDataFromServer(false);
+      } else {
+        showLoginOverlay();
+        loadLocal();
+        selectedMonth = getCurrentYm();
+        renderAll();
+      }
+    })();
+  </script>
+</body>
+</html>

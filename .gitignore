@@ -1,0 +1,27 @@
+# Rahasia dan konfigurasi lokal
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+*.p12
+*.log
+clasp.json
+.clasp.json
+
+# Konfigurasi backend lokal dan source backend yang terhubung ke lingkungan produksi
+public/config.js
+Code.gs
+
+# Dependency dan hasil build
+node_modules/
+dist/
+build/
+
+# File sistem operasi dan editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
