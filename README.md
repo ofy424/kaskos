@@ -32,7 +32,7 @@ Halaman GitHub Pages berjalan dalam **Mode Demo Terisolasi** menggunakan data si
 
 ![Halaman Beranda KasKos pada tampilan ponsel dan desktop](docs/images/kaskos-fitur-beranda.png)
 
-Beranda menampilkan saldo kas saat ini, total pemasukan dan pengeluaran pada bulan berjalan, serta ringkasan aktivitas terbaru. Pengguna dapat langsung berpindah ke riwayat transaksi atau laporan dari kartu pintasan.
+Beranda menampilkan saldo kas saat ini, total pemasukan dan pengeluaran pada bulan berjalan, serta ringkasan aktivitas terbaru. Periode laporan mengikuti bulan berjalan, termasuk saat pergantian tahun, dan diperbarui otomatis jika demo tetap terbuka. Pengguna dapat langsung berpindah ke riwayat transaksi atau laporan dari kartu pintasan.
 
 ### 2. Pencatatan dan Riwayat Transaksi
 

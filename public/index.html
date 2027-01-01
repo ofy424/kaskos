@@ -1295,7 +1295,7 @@
 
       let state = buildDefaultState();
       let currentView = 'beranda';
-      let selectedMonth = '2026-12';
+      let selectedMonth = getCurrentYm();
       let trxFilterType = 'all';
       let pghFilter = 'all';
       let formType = 'Masuk';
@@ -1404,10 +1404,19 @@
       }
 
       function getCurrentYm() {
-        const months = new Set(['2026-12']);
-        state.transactions.forEach(t => { if (t.tanggal) months.add(t.tanggal.slice(0, 7)); });
-        const sorted = Array.from(months).sort().reverse();
-        return sorted[0] || '2026-12';
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      }
+
+      function monitorMonthRollover() {
+        let observedMonth = getCurrentYm();
+        window.setInterval(() => {
+          const currentMonth = getCurrentYm();
+          if (currentMonth === observedMonth) return;
+          observedMonth = currentMonth;
+          selectedMonth = currentMonth;
+          renderAll();
+        }, 60000);
       }
 
       function populateMonthOptions() {
@@ -1415,7 +1424,7 @@
         const months = new Set();
         const now = new Date();
         for (let i = 0; i < 6; i++) {
-          const d = new Date(2026, 11 - i, 1);
+          const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
           months.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
         }
         months.add(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
@@ -3046,6 +3055,7 @@
       }
       // Init
       bindEvents();
+      monitorMonthRollover();
       const savedUser = getSavedSession();
       if (savedUser && savedUser.username) {
         currentUser = savedUser;
